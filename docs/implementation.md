@@ -79,6 +79,11 @@ App アイコンと部位の形は、`scripts/make-icons.swift` が CoreGraphics
 - 端末への入れ方: Xcode から自分の iPhone に直接入れる。
   - 署名のチームの ID は、リポジトリの直下に `Local.xcconfig` を作って `DEVELOPMENT_TEAM = <チームの ID>` と書く。git では追跡せず、`Signing.xcconfig` から読む。
   - 無料のアカウントでは、入れたアプリが 7 日で起動できなくなり、Xcode から入れ直す([Apple Developer Forums](https://developer.apple.com/forums/thread/71283) の回答による。Apple の公式ドキュメントでは確かめていない)。
+- TestFlight への配信: `.github/workflows/testflight.yml` が、main の最新を 2 日に 1 回(main が変わったときだけ)ビルドして TestFlight に上げる。iPhone の TestFlight で自動アップデートを入れておくと、手を動かさずに最新が入る。有料の Apple Developer Program が要る。
+  - TestFlight から入れるアプリは Release ビルドで、バンドル ID が Xcode から入れたものと同じなので、上書きしてもデータベースは残る。
+  - 署名は App Store Connect の API キーで Apple のクラウドの証明書を使い、runner に証明書を置かない。
+  - リポジトリの secrets に置く値: `ASC_KEY_ID`(API キーの ID)、`ASC_ISSUER_ID`(発行者の ID)、`ASC_KEY_P8`(API キーの .p8 ファイルの中身)、`DEVELOPMENT_TEAM`(チームの ID)。API キーの役割は Admin にする。クラウドの配布用の証明書を作れるのが Admin 以上のため。
+  - 先に、Apple Developer の Identifiers にバンドル ID `io.github.somei-san.WorkoutLog` を登録し、App Store Connect にそのバンドル ID のアプリを作っておく。アプリの登録は API ではできない。
 
 ## 見た目の回帰テスト
 
