@@ -81,6 +81,8 @@ struct RecordView: View {
     @ScaledMetric(relativeTo: .title2) private var weightWidth: CGFloat = 66
     @ScaledMetric(relativeTo: .title2) private var repsWidth: CGFloat = 16
     @ScaledMetric(relativeTo: .subheadline) private var intensityWidth: CGFloat = 44
+    /// 前日以前の行で、「回」と RPE のあいだの空き。RPE が回数にも右端の 1RM にも寄って見えない幅にする
+    @ScaledMetric(relativeTo: .subheadline) private var intensityGap: CGFloat = 34
     /// セットの番号の幅。2 桁の番号が収まる幅
     @ScaledMetric(relativeTo: .body) private var setNumberWidth: CGFloat = 24
     /// キーボードのツールバーの、キーボードの上端からボタンの上端までの高さ。iOS 26 のシミュレーターの画面で測った 50pt に、少し余白を足した
@@ -296,8 +298,9 @@ struct RecordView: View {
         .frame(minHeight: 60)
     }
 
+    /// 重さ × 回数の後ろに RPE か RIR を続け、1RM を右端に添える
     private func viewRow(_ number: Int, _ set: WorkoutSet) -> some View {
-        HStack {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 setNumber(number)
                 Text(Format.weight(set.weight))
@@ -306,26 +309,40 @@ struct RecordView: View {
                     .frame(minWidth: weightWidth, alignment: .trailing)
                 unit("kg")
                 times
-                Text("\(set.reps)")
-                    .font(.title2)
-                    .monospacedDigit()
-                    .frame(minWidth: repsWidth, alignment: .trailing)
-                unit("回")
+                // 回数が 1 桁でも 2 桁分の幅を取り、後ろの RPE を行ごとに縦にそろえる。
+                // 「回」は数字に付けたまま、余った幅は「回」の後ろに空ける
+                ZStack(alignment: .leading) {
+                    // どちらも縮めない。縮められるままだと、2 桁の回数が「…」に省かれ、1 桁の行に 2 桁分の幅も取れなかった
+                    reps("88").fixedSize().hidden()
+                    reps("\(set.reps)").fixedSize()
+                }
             }
             // 重さ × 回数は、かたまりごと縮めない。縮められるままだと、右に空きがあっても 2 桁の回数が折り返す。
             // 回数の数字だけを縮めないと、数字が最小の幅からはみ出して「×」と重なる
             .fixedSize()
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-                if let value = intensity == .rpe ? set.rpe.map(Format.weight) : intensity == .rir ? set.rir.map(String.init) : nil {
-                    Text("\(intensity.label) \(value)").font(.subheadline)
+            if let value = intensity == .rpe ? set.rpe.map(Format.weight) : intensity == .rir ? set.rir.map(String.init) : nil {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    unit(intensity.label)
+                    Text(value).font(.subheadline).monospacedDigit()
                 }
-                Text("1RM " + Format.weight((set.estimated1RM * 10).rounded() / 10) + "kg")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                .padding(.leading, intensityGap)
             }
+            Spacer(minLength: 8)
+            Text("1RM " + Format.weight((set.estimated1RM * 10).rounded() / 10) + "kg")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
         .frame(minHeight: 60)
+    }
+
+    private func reps(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(text)
+                .font(.title2)
+                .monospacedDigit()
+                .frame(minWidth: repsWidth, alignment: .trailing)
+            unit("回")
+        }
     }
 
     /// 数字の欄。欄の幅を数字の桁に合わせ、重さ × 回数が 1 つの塊に見えるようにする。

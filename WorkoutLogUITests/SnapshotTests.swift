@@ -294,6 +294,12 @@ class SnapshotTests: XCTestCase {
         try app.addSet(weight: "100", reps: "5")
         // 回数は 2 桁にする。閲覧モードで折り返さずに 1 行で出ることを撮るため
         try app.addSet(weight: "100", reps: "10")
+        // RPE を入れる。閲覧モードで、回数の桁によらず RPE が縦にそろうことを撮るため
+        let intensities = app.textFields.matching(identifier: "強度")
+        for (i, rpe) in ["8", "9.5"].enumerated() {
+            app.type(rpe, into: intensities.element(boundBy: i))
+        }
+        try app.closeKeyboard()
 
         // 日付を前の月の 15 日にする。起動引数で今日を決めているので、撮る記録の日付は毎回同じになる
         app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "▾")).firstMatch.tap()
