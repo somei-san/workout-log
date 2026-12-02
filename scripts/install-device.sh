@@ -49,6 +49,8 @@ wanted = sys.argv[2]
 found = [
     d for d in devices
     if d["hardwareProperties"].get("deviceType") == "iPhone"
+    # シミュレーターも deviceType が iPhone で並ぶので、実機だけにする
+    and d["hardwareProperties"].get("reality") == "physical"
     and d["connectionProperties"].get("pairingState") == "paired"
     and d["connectionProperties"].get("tunnelState") != "unavailable"
     and (not wanted or wanted in (d["deviceProperties"].get("name"), d["hardwareProperties"].get("udid")))
