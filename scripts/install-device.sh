@@ -12,7 +12,8 @@
 # iPhone は USB でつなぐか、Xcode の Devices で「Connect via network」を入れて同じ Wi-Fi に置く
 set -euo pipefail
 
-repo=$(cd "$(dirname "$0")/.." && pwd)
+# 定期実行では、スクリプトをファイルからではなく main から読んで回すので、リポジトリの場所を WORKOUT_LOG_REPO で受け取る
+repo=${WORKOUT_LOG_REPO:-$(cd "$(dirname "$0")/.." && pwd)}
 work="$HOME/Library/Caches/workout-log-device"
 state="$HOME/Library/Caches/workout-log-device.last"
 auto=false
