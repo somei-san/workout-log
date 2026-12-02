@@ -110,7 +110,8 @@ struct AnalysisView: View {
             do {
                 for try await (exercise, summaries) in observation.values(in: database.reader) {
                     self.exercise = exercise
-                    self.summaries = summaries.reversed()
+                    // メモだけでセットの無い記録は、数値が無いのでグラフにも直近の記録にも出さない
+                    self.summaries = summaries.filter { !$0.sets.isEmpty }.reversed()
                 }
             } catch {
                 print("分析の記録を読めない: \(error)")
