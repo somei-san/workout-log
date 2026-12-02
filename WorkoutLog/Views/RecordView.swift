@@ -320,19 +320,39 @@ struct RecordView: View {
             // 重さ × 回数は、かたまりごと縮めない。縮められるままだと、右に空きがあっても 2 桁の回数が折り返す。
             // 回数の数字だけを縮めないと、数字が最小の幅からはみ出して「×」と重なる
             .fixedSize()
-            if let value = intensity == .rpe ? set.rpe.map(Format.weight) : intensity == .rir ? set.rir.map(String.init) : nil {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    unit(intensity.label)
-                    Text(value).font(.subheadline).monospacedDigit()
-                }
-                .padding(.leading, intensityGap)
-            }
-            Spacer(minLength: 8)
-            Text("1RM " + Format.weight((set.estimated1RM * 10).rounded() / 10) + "kg")
+            let intensityValue = intensity == .rpe ? set.rpe.map(Format.weight) : intensity == .rir ? set.rir.map(String.init) : nil
+            let oneRM = Text("1RM " + Format.weight((set.estimated1RM * 10).rounded() / 10) + "kg")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .fixedSize()
+            // 1 行に収まらない文字の大きさでは、RPE と 1RM を右端に上下に並べる。
+            // 縮められるままだと、「RPE」と 1RM が 1 文字ずつ折り返した
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    if let intensityValue {
+                        intensityLabel(intensityValue).padding(.leading, intensityGap)
+                    }
+                    Spacer(minLength: 8)
+                    oneRM
+                }
+                HStack(spacing: 0) {
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        if let intensityValue { intensityLabel(intensityValue) }
+                        oneRM
+                    }
+                }
+            }
         }
         .frame(minHeight: 60)
+    }
+
+    private func intensityLabel(_ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            unit(intensity.label)
+            Text(value).font(.subheadline).monospacedDigit()
+        }
+        .fixedSize()
     }
 
     private func reps(_ text: String) -> some View {
