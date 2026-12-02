@@ -82,7 +82,7 @@ App アイコンと部位の形は、`scripts/make-icons.swift` が CoreGraphics
 - 定期的に入れる: `scripts/schedule-install.sh` で launchd に登録すると、Mac が 6 時間おきに `scripts/install-device.sh --auto` を回し、前に入れてから 2 日たっていて main が変わっていれば、main の最新をビルドして iPhone に入れる。変わっていなくても 5 日たてば入れ直し、無料のアカウントの 7 日の期限で起動できなくなるのを防ぐ。有料の Apple Developer Program に入るまでは TestFlight を使えないので、この方法にしている。
   - Mac にログインしていて起きていること、iPhone が USB でつながっているか、Mac とペアリング済みで同じ Wi-Fi にいることが要る。入れられなかった回は、次の回に入れ直す。
   - 署名は Xcode にサインインしているアカウントで行う。手元の作業中のブランチには触らず、main を `~/Library/Caches/workout-log-device` に取ってビルドする。
-  - launchd は手元のリポジトリのスクリプトを回すので、手元で checkout しているブランチにもこのスクリプトが要る。
+  - launchd は、手元で checkout しているブランチのファイルではなく、`origin/main` の `scripts/install-device.sh` を読んで回す。手元で別のブランチを作業中でも、main で直したスクリプトが効く。
 
 ## 見た目の回帰テスト
 
