@@ -19,7 +19,7 @@ final class RecordModel {
     }
 
     private(set) var exercise: Exercise?
-    /// 保存した 1 回の記録。新しい記録では、最初のセットができるまで nil
+    /// 保存した 1 回の記録。新しい記録では、最初のセットかメモができるまで nil
     private(set) var record: WorkoutRecord?
     /// 新しい記録で、最初のセットの前に選んだ日付と時刻
     private(set) var chosenAt: Date?
@@ -238,12 +238,33 @@ final class RecordModel {
         rows[i].reps = String(saved.reps)
     }
 
+    /// メモを保存する。
+    /// 新しい記録でセットがまだ無いときは、メモを書いた時点で、画面の上に出している日付と時刻で 1 回の記録を作る。
+    /// 数値を入れずにメモだけ書いた記録が、画面を閉じると消えてしまわないようにするため。
+    /// セットの無い記録でメモを空に戻したら、記録も消す。中身の無い記録を履歴に残さないため
     func saveMemo() {
-        guard let database, var record, record.memo != memo else { return }
-        record.memo = memo
+        guard let database, let exerciseId = exercise?.id else { return }
+        let hasSets = rows.contains { $0.saved != nil }
+        let memoIsBlank = memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         do {
-            try database.writer.write { db in try record.update(db) }
-            self.record = record
+            if var record {
+                if !hasSets, memoIsBlank {
+                    _ = try database.writer.write { db in try record.delete(db) }
+                    // 消した後に数値を入れたら、出していた日付と時刻のまま記録を作り直す
+                    chosenAt = record.performedAt
+                    self.record = nil
+                    return
+                }
+                guard record.memo != memo else { return }
+                record.memo = memo
+                try database.writer.write { db in try record.update(db) }
+                self.record = record
+            } else {
+                guard !memoIsBlank else { return }
+                var record = WorkoutRecord(exerciseId: exerciseId, performedAt: performedAt, memo: memo)
+                try database.writer.write { db in try record.insert(db) }
+                self.record = record
+            }
         } catch {
             print("メモを保存できない: \(error)")
         }

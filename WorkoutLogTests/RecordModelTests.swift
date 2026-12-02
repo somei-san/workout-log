@@ -151,6 +151,90 @@ struct RecordModelTests {
         #expect(try savedSets().map(\.reps) == [10])
     }
 
+    @Test func 前回は_メモだけでセットの無い記録を飛ばす() async throws {
+        let exercise = try insertExercise()
+        _ = try insertRecord(exercise, at: daysAgo(3), sets: [(60, 10)])
+        _ = try insertRecord(exercise, at: daysAgo(1), sets: [])
+
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        #expect(model.previousText == "60kg×10")
+    }
+
+    @Test func 数値を入れずにメモだけ書いても_記録を作ってメモを残す() async throws {
+        let exercise = try insertExercise(initialRowCount: 3)
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+
+        let chosen = daysAgo(1)
+        model.changeDate(chosen)
+        model.memo = "肩が痛いので休んだ"
+        model.saveMemo()
+        #expect(try recordCount() == 1)
+        #expect(try savedSets().isEmpty)
+
+        // 閉じて開き直しても残っている
+        let reopened = RecordModel()
+        try await reopened.load(.existing(recordId: model.record!.id!), database: database)
+        #expect(reopened.memo == "肩が痛いので休んだ")
+        #expect(abs(reopened.performedAt.timeIntervalSince(chosen)) < 1)
+    }
+
+    @Test func メモだけの記録に後からセットを足すと_同じ記録に入る() async throws {
+        let exercise = try insertExercise(initialRowCount: 1)
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+
+        model.memo = "軽めに"
+        model.saveMemo()
+        let row = model.rows[0].id
+        model.setValue(row, \.weight, "60")
+        model.setValue(row, \.reps, "10")
+        #expect(try recordCount() == 1)
+        let saved = try #require(try await database.reader.read { db in try WorkoutRecord.fetchOne(db) })
+        #expect(saved.memo == "軽めに")
+        #expect(try savedSets().map(\.recordId) == [saved.id!])
+    }
+
+    @Test func セットの無い記録でメモを空に戻すと_記録も消え_空白だけのメモでは作らない() async throws {
+        let exercise = try insertExercise(initialRowCount: 1)
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+
+        model.memo = " \n"
+        model.saveMemo()
+        #expect(try recordCount() == 0)
+
+        model.memo = "メモ"
+        model.saveMemo()
+        let performedAt = model.performedAt
+        #expect(try recordCount() == 1)
+        model.memo = ""
+        model.saveMemo()
+        #expect(try recordCount() == 0)
+        #expect(model.record == nil)
+        // 消した後に数値を入れると、出していた日付と時刻で作り直す
+        let row = model.rows[0].id
+        model.setValue(row, \.weight, "60")
+        model.setValue(row, \.reps, "10")
+        #expect(try recordCount() == 1)
+        #expect(model.record?.performedAt == performedAt)
+    }
+
+    @Test func セットのある記録ではメモを空にしても記録は消えない() async throws {
+        let exercise = try insertExercise()
+        let record = try insertRecord(exercise, at: daysAgo(0), sets: [(60, 10)])
+        let model = RecordModel()
+        try await model.load(.existing(recordId: record.id!), database: database)
+
+        model.memo = "メモ"
+        model.saveMemo()
+        model.memo = ""
+        model.saveMemo()
+        #expect(try recordCount() == 1)
+        #expect(try savedSets().count == 1)
+    }
+
     @Test func 最初のセットの前に変えた日付と時刻で記録を作る() async throws {
         let exercise = try insertExercise(initialRowCount: 1)
         let model = RecordModel()

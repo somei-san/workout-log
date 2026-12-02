@@ -132,6 +132,9 @@ struct AppDatabaseTests {
             func insert(_ exerciseId: Int64, _ utc: String) throws -> WorkoutRecord {
                 var record = WorkoutRecord(exerciseId: exerciseId, performedAt: try Date(utc, strategy: .iso8601))
                 try record.insert(db)
+                // セットの無い記録は前回にしないので、セットを 1 つ入れておく
+                var set = WorkoutSet(recordId: record.id!, position: 0, weight: 60, reps: 10)
+                try set.insert(db)
                 return record
             }
             let a = try insert(exercise.id!, "2026-10-10T00:00:00Z")

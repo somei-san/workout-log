@@ -32,9 +32,12 @@ extension WorkoutRecord {
     func previous(_ db: Database) throws -> WorkoutRecord? {
         let at = Column("performedAt"), rowId = Column("id")
         let earlier = if let id { at < performedAt || (at == performedAt && rowId < id) } else { at <= performedAt }
+        // メモだけでセットの無い記録は、比べるセットが無いので前回にしない
+        let hasSets = SQL("EXISTS (SELECT 1 FROM workoutSet WHERE workoutSet.recordId = record.id)")
         return try WorkoutRecord
             .filter(Column("exerciseId") == exerciseId)
             .filter(earlier)
+            .filter(hasSets)
             .order(at.desc, rowId.desc)
             .fetchOne(db)
     }
