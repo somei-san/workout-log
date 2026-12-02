@@ -11,6 +11,8 @@ on:
       - 'docs/**'
       - '.gitignore'
       - 'scripts/test.sh'
+      - 'scripts/install-device.sh'
+      - 'scripts/schedule-install.sh'
       - 'scripts/make-icons.swift'
       - '.github/dependabot.yml'
 
