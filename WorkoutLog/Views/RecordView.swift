@@ -163,7 +163,7 @@ struct RecordView: View {
         .environment(\.defaultMinListRowHeight, 0)
         // 境目は、いちばん下のセットが変わったときと、次の行に打ち始めたときに動く。
         // 同じ行を動かすので、消えて出直さずにすべって移る。視差効果を減らす設定では、すべらせずに薄く消して出し直す
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.45), value: boundaryState)
+        .animation(motion, value: boundaryState)
         // キーボードが閉じ始めるのは、なぞる指がキーボードの上端に触れてから。キーボードより上でなぞる間は閉じないので、打ちながら上のセットを見返せる
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
@@ -189,7 +189,8 @@ struct RecordView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(model.isEditing ? "完了" : "編集") {
                         focus = nil
-                        model.isEditing.toggle()
+                        // 空の行・境目・「＋」がまとめて出入りするので、いきなり変えずに動かす
+                        withAnimation(motion) { model.isEditing.toggle() }
                     }
                 }
             }
@@ -277,6 +278,9 @@ struct RecordView: View {
             if isFocused { lastFocus = nil }
         }
     }
+
+    /// 表示が変わるときの動き。アプリ全体でそろえる
+    private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
 
     /// 一覧に並べるもの。編集モードでは、いちばん下のセットのすぐ下に境目を挟む。
     /// 境目の ID は変えずに挟む位置だけを変え、List が同じ行をすべらせて動かすようにする。
@@ -617,9 +621,10 @@ struct RecordView: View {
 
     // MARK: - 編集
 
-    /// 予定の行を 1 行足す。足した行が次に打つ行なら、その行の重さの欄に入る
+    /// 予定の行を 1 行足す。足した行が次に打つ行なら、その行の重さの欄に入る。
+    /// 行はいきなり出さずに、下の行を押し下げながら出す
     private func addRow() {
-        let row = model.addRow()
+        let row = withAnimation(motion) { model.addRow() }
         if model.nextRowIndex.map({ model.rows[$0].id }) == row {
             focus = .weight(row)
         }
@@ -653,7 +658,8 @@ struct RecordView: View {
         case .reps(let id) where intensity != .none:
             self.focus = .intensity(id)
         case .reps(let id), .intensity(let id):
-            if rowIsFilled(id), let next = model.rowAfter(id) {
+            // 一番下の行なら行を足すので、「＋」と同じく動かして足す
+            if rowIsFilled(id), let next = withAnimation(motion, { model.rowAfter(id) }) {
                 self.focus = .weight(next)
             } else {
                 self.focus = nil
@@ -700,7 +706,8 @@ struct RecordView: View {
     private func deleteRow(_ rowId: UUID) {
         guard model.index(of: rowId) != nil else { return }
         focus = nil
-        if model.deleteRow(rowId) == .needsConfirmation {
+        // 消した行の下の行は、いきなり詰めずにすべらせて詰める
+        if withAnimation(motion, { model.deleteRow(rowId) }) == .needsConfirmation {
             isConfirmingRecordDelete = true
         }
     }

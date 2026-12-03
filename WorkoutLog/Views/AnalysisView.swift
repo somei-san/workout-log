@@ -60,6 +60,7 @@ struct AnalysisView: View {
     let exerciseId: Int64
 
     @Environment(\.appDatabase) private var database
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var exercise: Exercise?
     /// 古い順
     @State private var summaries: [RecordSummary] = []
@@ -71,14 +72,15 @@ struct AnalysisView: View {
     var body: some View {
         List {
             Section {
+                // 切り替えたら、グラフの線をいきなり描き直さずに、今の形から新しい形へ動かす
                 VStack(spacing: 8) {
-                    Picker("指標", selection: $metric) {
+                    Picker("指標", selection: $metric.animation(motion)) {
                         ForEach(Metric.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
-                    Picker("期間", selection: $range) {
+                    Picker("期間", selection: $range.animation(motion)) {
                         ForEach(Range.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
-                    Picker("表示", selection: $display) {
+                    Picker("表示", selection: $display.animation(motion)) {
                         ForEach(Display.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
                 }
@@ -148,11 +150,14 @@ struct AnalysisView: View {
             // 指を離しても値を出したままにするため、chartXSelection ではなくタップで選ぶ
             .chartGesture { proxy in
                 SpatialTapGesture().onEnded { tap in
-                    selectedDate = proxy.value(atX: tap.location.x, as: Date.self)
+                    // 選んだ縦線は、前に選んだ位置からすべらせて移す
+                    withAnimation(motion) { selectedDate = proxy.value(atX: tap.location.x, as: Date.self) }
                 }
             }
         }
     }
+
+    private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
 
     private var points: [Point] {
         Self.points(summaries, metric: metric, range: range, display: display, today: .today())
