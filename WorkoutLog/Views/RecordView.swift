@@ -100,6 +100,8 @@ struct RecordView: View {
     @ScaledMetric(relativeTo: .subheadline) private var intensityGap: CGFloat = 34
     /// セットの番号の幅。2 桁の番号が収まる幅
     @ScaledMetric(relativeTo: .body) private var setNumberWidth: CGFloat = 24
+    /// 行の中身の左右の余白。List の行と同じ 16pt。境目は行の余白を 0 にして自分で線を引くので、この値でそろえる
+    private let rowInset: CGFloat = 16
     /// 境目の高さ。複製のボタンを押しやすいよう、ボタンの高さに合わせて取る
     @ScaledMetric(relativeTo: .body) private var boundaryHeight: CGFloat = 32
     /// キーボードのツールバーの、キーボードの上端からボタンの上端までの高さ。iOS 26 のシミュレーターの画面で測った 50pt に、少し余白を足した
@@ -362,7 +364,8 @@ struct RecordView: View {
             Rectangle()
                 .fill(Color(uiColor: .separator))
                 .frame(height: 1 / displayScale)
-                .padding(.leading, 20)
+                // ほかの区切り線と同じく、左右とも行の中身の端（16pt 内側）でそろえる
+                .padding(.horizontal, rowInset)
             HStack(spacing: 4) {
                 if showsElapsed {
                     elapsed(compact: typing)
@@ -384,7 +387,7 @@ struct RecordView: View {
             // 線を切って、線の上に置いたように見せる
             .background(Color(uiColor: .systemBackground))
             .frame(maxWidth: .infinity, alignment: typing ? .leading : .center)
-            .padding(.leading, typing ? 20 + setNumberWidth + 4 : 0)
+            .padding(.leading, typing ? rowInset + setNumberWidth + 4 : 0)
         }
         .frame(height: boundaryHeight)
         .listRowInsets(EdgeInsets())
