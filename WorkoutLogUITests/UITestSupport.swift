@@ -66,14 +66,20 @@ extension XCUIApplication {
         XCTAssertTrue(add.waitToDisappear(timeout: 5), "「追加」で種目の追加のシートが閉じない")
     }
 
-    /// 種目の記録で「＋」で行を足し、その行に重さと回数を入れる
+    /// 種目の記録で、次に打つ行に重さと回数を入れる。次に打つ空の行が無ければ、「＋」で行を足す。
+    /// 予定の行は入力欄ではないので、入力欄の一番下の 2 つが空なら、それが次に打つ行
     func addSet(weight: String, reps: String) throws {
         let fields = textFields.matching(identifier: "重さと回数")
-        let count = fields.count
-        buttons["セットを追加"].tap()
-        XCTAssertTrue(fields.element(boundBy: count + 1).waitToAppear(timeout: 5))
-        type(weight, into: fields.element(boundBy: count))
-        type(reps, into: fields.element(boundBy: count + 1))
+        var count = fields.count
+        // 入力欄の外にいる空の欄の値は「–」、入力中の空の欄の値は空文字になる
+        let isEmpty = { (i: Int) in ["", "–"].contains(fields.element(boundBy: i).value as? String) }
+        if count < 2 || !isEmpty(count - 2) || !isEmpty(count - 1) {
+            buttons["セットを追加"].tap()
+            XCTAssertTrue(fields.element(boundBy: count + 1).waitToAppear(timeout: 5))
+            count += 2
+        }
+        type(weight, into: fields.element(boundBy: count - 2))
+        type(reps, into: fields.element(boundBy: count - 1))
         try closeKeyboard()
     }
 

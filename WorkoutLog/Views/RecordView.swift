@@ -43,6 +43,19 @@ struct RecordView: View {
         }
     }
 
+    /// 一覧のセットの欄に並べるもの。セットの行と、いちばん下のセットの下に挟む境目
+    private enum ListItem: Identifiable {
+        case row(Int, SetRow)
+        case boundary(String)
+
+        var id: String {
+            switch self {
+            case .row(_, let row): row.id.uuidString
+            case .boundary(let id): id
+            }
+        }
+    }
+
     private enum Field: Hashable {
         case weight(UUID), reps(UUID), intensity(UUID)
 
@@ -67,6 +80,8 @@ struct RecordView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.intensity) private var intensity = IntensityKind.initial
     @AppStorage(SettingsKey.showsElapsed) private var showsElapsed = ShowsElapsed.initial
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     @State private var model = RecordModel()
     @State private var isChoosingDate = false
     @State private var isConfirmingRecordDelete = false
@@ -85,6 +100,8 @@ struct RecordView: View {
     @ScaledMetric(relativeTo: .subheadline) private var intensityGap: CGFloat = 34
     /// セットの番号の幅。2 桁の番号が収まる幅
     @ScaledMetric(relativeTo: .body) private var setNumberWidth: CGFloat = 24
+    /// 境目の高さ。複製のボタンを押しやすいよう、ボタンの高さに合わせて取る
+    @ScaledMetric(relativeTo: .body) private var boundaryHeight: CGFloat = 32
     /// キーボードのツールバーの、キーボードの上端からボタンの上端までの高さ。iOS 26 のシミュレーターの画面で測った 50pt に、少し余白を足した
     @ScaledMetric(relativeTo: .body) private var keyboardToolbarHeight: CGFloat = 56
 
@@ -114,22 +131,12 @@ struct RecordView: View {
                     .foregroundStyle(.secondary)
             }
             Section {
-                ForEach(Array(model.rows.enumerated()), id: \.element.id) { i, row in
-                    if model.isEditing {
-                        editRow(i, row)
-                            .swipeActions {
-                                // destructive にすると、最後のセットで確認を出す前に行を消すアニメーションが走る
-                                Button("削除") { deleteRow(row.id) }
-                                    .tint(.red)
-                            }
-                            .contextMenu {
-                                Section("\(i + 1) セット目") {
-                                    Button("削除", systemImage: "trash", role: .destructive) { deleteRow(row.id) }
-                                }
-                            }
-                    } else if let set = row.saved {
-                        // 閲覧モードは空の行を出さないので、番号はセットだけで数える
-                        viewRow(model.rows[..<i].filter { $0.saved != nil }.count + 1, set)
+                ForEach(listItems) { item in
+                    switch item {
+                    case .row(let i, let row):
+                        setRow(i, row)
+                    case .boundary:
+                        boundary
                     }
                 }
                 if model.isEditing {
@@ -150,6 +157,11 @@ struct RecordView: View {
             }
         }
         .listStyle(.plain)
+        // 境目の行は、ふつうの行の最小の高さ（44pt）より低くする
+        .environment(\.defaultMinListRowHeight, 0)
+        // 境目は、いちばん下のセットが変わったときと、次の行に打ち始めたときに動く。
+        // 同じ行を動かすので、消えて出直さずにすべって移る。視差効果を減らす設定では、すべらせずに薄く消して出し直す
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.45), value: boundaryState)
         // キーボードが閉じ始めるのは、なぞる指がキーボードの上端に触れてから。キーボードより上でなぞる間は閉じないので、打ちながら上のセットを見返せる
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
@@ -192,11 +204,14 @@ struct RecordView: View {
                         EmptyView()
                     }
                     Spacer()
+                    // 打ちながら押すボタンなので、文字を入れた塗りのボタンにして大きくする
                     Button(action: moveToNextField) {
-                        // 読み上げの名前は Button ではなく中の Image に付ける。キーボードのツールバーは、Button に付けた名前を画面に文字で出すため
-                        Image(systemName: isLastFieldOfRow ? "checkmark" : "arrow.right")
-                            .accessibilityLabel(isLastFieldOfRow ? "閉じる" : "次へ")
+                        Text(closesKeyboard ? "閉じる" : "次へ")
+                            .font(.body.weight(.semibold))
+                            .padding(.horizontal, 6)
                     }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
                     // `.tint(.accentColor)` は、画面全体ではなくツールバーのボタンそれぞれに付ける。画面全体に付けると、過去の記録の「編集」のボタンまで `.accentColor` になるため
                     .tint(.accentColor)
                 }
@@ -259,6 +274,121 @@ struct RecordView: View {
         .onChange(of: isMemoFocused) { _, isFocused in
             if isFocused { lastFocus = nil }
         }
+    }
+
+    /// 一覧に並べるもの。編集モードでは、いちばん下のセットのすぐ下に境目を挟む。
+    /// 境目の ID は変えずに挟む位置だけを変え、List が同じ行をすべらせて動かすようにする。
+    /// 視差効果を減らす設定では、位置ごとに ID を変え、動かさずに消して出し直させる
+    private var listItems: [ListItem] {
+        var items = model.rows.enumerated().map { ListItem.row($0.offset, $0.element) }
+        if model.isEditing, let last = model.lastSetIndex {
+            items.insert(.boundary(reduceMotion ? "boundary-\(last)" : "boundary"), at: last + 1)
+        }
+        return items
+    }
+
+    /// 境目の動きを決める状態。変わったときに一覧をアニメーションさせる
+    private var boundaryState: [Int] {
+        [model.lastSetIndex ?? -1, model.isTypingNextRow ? 1 : 0]
+    }
+
+    @ViewBuilder private func setRow(_ i: Int, _ row: SetRow) -> some View {
+        if model.isEditing {
+            Group {
+                if model.isPlanned(i) {
+                    plannedRow(i)
+                } else {
+                    editRow(i, row)
+                }
+            }
+            // いちばん下のセットの下の線は、境目が自分で引く
+            .listRowSeparator(i == model.lastSetIndex ? .hidden : .automatic, edges: .bottom)
+            .swipeActions {
+                // destructive にすると、最後のセットで確認を出す前に行を消すアニメーションが走る
+                Button("削除") { deleteRow(row.id) }
+                    .tint(.red)
+            }
+            .contextMenu {
+                Section("\(i + 1) セット目") {
+                    Button("削除", systemImage: "trash", role: .destructive) { deleteRow(row.id) }
+                }
+            }
+        } else if let set = row.saved {
+            // 閲覧モードは空の行を出さないので、番号はセットだけで数える
+            viewRow(model.rows[..<i].filter { $0.saved != nil }.count + 1, set)
+        }
+    }
+
+    /// 予定の行。次に打つ行より下の空の行で、薄く出して打てなくする。押すと次に打つ行に入る
+    private func plannedRow(_ i: Int) -> some View {
+        HStack {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(i + 1)")
+                    .font(.body.weight(.light))
+                    .frame(width: setNumberWidth, alignment: .leading)
+                Text("–").font(.title2).frame(minWidth: weightWidth, alignment: .trailing)
+                Text("kg").font(.caption)
+                Text("×").font(.footnote).padding(.horizontal, 4)
+                Text("–").font(.title2).frame(minWidth: repsWidth, alignment: .trailing)
+                Text("回").font(.caption)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 0) {
+                if intensity != .none {
+                    HStack(spacing: 2) {
+                        Text(intensity.label).font(.caption)
+                        Text("–").font(.subheadline).frame(width: intensityWidth)
+                    }
+                }
+                Text("1RM –").font(.caption2)
+            }
+        }
+        .monospacedDigit()
+        .foregroundStyle(.quaternary)
+        .frame(minHeight: 60)
+        .contentShape(.rect)
+        .onTapGesture {
+            if let next = model.nextRowIndex { focus = .weight(model.rows[next].id) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(i + 1) セット目（予定）")
+    }
+
+    /// いちばん下のセットと次の行の境目。線の上に、いちばん下のセットからの経過時間と、同じセットを足す複製のボタンを重ねる。
+    /// 次の行に打ち始めたら、複製のボタンを消し、経過時間を小さく薄くして左に寄せる。打っている行の邪魔にならないようにするため
+    private var boundary: some View {
+        let typing = model.isTypingNextRow
+        return ZStack {
+            Rectangle()
+                .fill(Color(uiColor: .separator))
+                .frame(height: 1 / displayScale)
+                .padding(.leading, 20)
+            HStack(spacing: 4) {
+                if showsElapsed {
+                    elapsed(compact: typing)
+                }
+                if !typing, model.lastSet != nil {
+                    Button(action: duplicateLastSet) {
+                        Image(systemName: "plus.square.on.square")
+                            .font(.body)
+                            .foregroundStyle(Color.accentColor)
+                            .frame(minWidth: 44, minHeight: boundaryHeight)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("同じセットを追加")
+                    .transition(.opacity.combined(with: .scale(scale: 0.6)))
+                }
+            }
+            .padding(.horizontal, typing ? 6 : 10)
+            // 線を切って、線の上に置いたように見せる
+            .background(Color(uiColor: .systemBackground))
+            .frame(maxWidth: .infinity, alignment: typing ? .leading : .center)
+            .padding(.leading, typing ? 20 + setNumberWidth + 4 : 0)
+        }
+        .frame(height: boundaryHeight)
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
     }
 
     /// 左に打つもの（重さ × 回数）、右に添えるもの（RPE か RIR と 1RM）を置く
@@ -427,37 +557,19 @@ struct RecordView: View {
         Text("×").font(.footnote).foregroundStyle(.tertiary).padding(.horizontal, 4)
     }
 
-    /// 空の行を足す「＋」を画面の横の真ん中に固定し、その右に、いちばん下のセットを写して足す複製のボタンを置く。
-    /// 複製のボタンは最初のセットができると現れるので、両方をまとめて真ん中に寄せると、そのときに「＋」がずれる
+    /// 行を足す「＋」。一覧の一番下に、いつも出しておく
     private var addButtons: some View {
-        HStack(spacing: 0) {
-            HStack(spacing: 0) {
-                if showsElapsed {
-                    elapsed
-                }
-                Spacer(minLength: 0)
-            }
+        // List の中のボタンは、buttonStyle を指定しないと行の全体が押せる範囲になり、右の空いたところを押しても足される
+        Button(action: addRow) { addButtonLabel("plus") }
+            .buttonStyle(.plain)
+            .accessibilityLabel("セットを追加")
             .frame(maxWidth: .infinity)
-            // List の中のボタンは、buttonStyle を指定しないと行の全体が押せる範囲になり、右の空いたところを押しても足される
-            Button(action: addRow) { addButtonLabel("plus") }
-                .buttonStyle(.plain)
-                .accessibilityLabel("セットを追加")
-            HStack(spacing: 0) {
-                if model.lastSet != nil {
-                    Button(action: duplicateLastSet) { addButtonLabel("plus.square.on.square") }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("同じセットを追加")
-                        .padding(.leading, 28)
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .padding(.vertical, 8)
+            .padding(.vertical, 8)
     }
 
-    /// いちばん下のセットからの経過時間。入れ忘れたセットに、画面を開き直したときに気づけるようにする
-    @ViewBuilder private var elapsed: some View {
+    /// いちばん下のセットからの経過時間。入れ忘れたセットに、画面を開き直したときに気づけるようにする。
+    /// compact では、次の行を打っている間の控えめな出し方にする
+    @ViewBuilder private func elapsed(compact: Bool) -> some View {
         // 入力時刻から 1 秒ごとに描き直す。開いた時刻から数えると、表示の秒が最大 1 秒遅れるため
         if let start = model.elapsedStart(now: Clock.now()) {
             TimelineView(.periodic(from: start, by: 1)) { _ in
@@ -466,8 +578,8 @@ struct RecordView: View {
                 if model.elapsedStart(now: now) != nil {
                     let seconds = max(0, Int(now.timeIntervalSince(start)))
                     Label(Format.elapsed(seconds), systemImage: "clock")
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .font((compact ? Font.caption2 : .subheadline).monospacedDigit())
+                        .foregroundStyle(compact ? HierarchicalShapeStyle.tertiary : .secondary)
                         .accessibilityLabel("最後のセットから \(seconds / 60) 分 \(seconds % 60) 秒")
                 }
             }
@@ -502,8 +614,12 @@ struct RecordView: View {
 
     // MARK: - 編集
 
+    /// 予定の行を 1 行足す。足した行が次に打つ行なら、その行の重さの欄に入る
     private func addRow() {
-        focus = .weight(model.addRow())
+        let row = model.addRow()
+        if model.nextRowIndex.map({ model.rows[$0].id }) == row {
+            focus = .weight(row)
+        }
     }
 
     /// 写したセットは打つものが無いので、キーボードを閉じる
@@ -523,8 +639,9 @@ struct RecordView: View {
         moveToNextField()
     }
 
-    /// 重さ → 回数 → 強度（出しているときだけ）の順に次の欄へ移り、行の最後の欄ではキーボードを閉じる。
-    /// 1 セットを打ち終えたら、キーボードに隠れていた一覧を見渡せるようにするため
+    /// 重さ → 回数 → 強度（出しているときだけ）の順に次の欄へ移る。
+    /// 行の最後の欄では、重さと回数がそろっていれば次の行の重さの欄へ移り、一番下の行なら行を足す。
+    /// そろっていなければキーボードを閉じる。決めたセット数を、キーボードを出したまま打ち続けられるようにするため
     private func moveToNextField() {
         guard let focus else { return }
         switch focus {
@@ -532,9 +649,23 @@ struct RecordView: View {
             self.focus = .reps(id)
         case .reps(let id) where intensity != .none:
             self.focus = .intensity(id)
-        case .reps, .intensity:
-            self.focus = nil
+        case .reps(let id), .intensity(let id):
+            if rowIsFilled(id), let next = model.rowAfter(id) {
+                self.focus = .weight(next)
+            } else {
+                self.focus = nil
+            }
         }
+    }
+
+    private func rowIsFilled(_ rowId: UUID) -> Bool {
+        model.index(of: rowId).map { model.rows[$0].isFilled } ?? false
+    }
+
+    /// 行の最後の欄で、行を打ち終えていないときは「閉じる」を出す
+    private var closesKeyboard: Bool {
+        guard isLastFieldOfRow, let field = barFocus else { return false }
+        return !rowIsFilled(field.rowId)
     }
 
     /// キーボードのツールバーに出すボタンを決める欄。キーボードが閉じ始めると focus は nil になるが、ツールバーはキーボードと一緒に下がり終えるまで、閉じる前の欄のボタンを出しておく

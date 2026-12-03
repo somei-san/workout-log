@@ -288,7 +288,9 @@ struct RecordModelTests {
         #expect(model.lastSet == nil)
         #expect(!model.duplicateLastSet())
 
-        let row = model.addRow()
+        // 行の数も前回も無い種目は、予定の行を 1 行だけ並べる
+        #expect(model.rows.count == 1)
+        let row = model.rows[0].id
         model.setValue(row, \.weight, "102.5")
         model.setValue(row, \.reps, "5")
         model.setValue(row, \.rpe, "8")
@@ -334,7 +336,7 @@ struct RecordModelTests {
         try await model.load(.new(exerciseId: exercise.id!), database: database)
         #expect(model.elapsedStart(now: Clock.now()) == nil)
 
-        let row = model.addRow()
+        let row = model.rows[0].id
         model.setValue(row, \.weight, "60")
         model.setValue(row, \.reps, "10")
         let start = try #require(model.lastSet?.createdAt)
@@ -394,5 +396,66 @@ struct RecordModelTests {
         let offModel = RecordModel()
         try await offModel.load(.existing(recordId: today.id!), database: database)
         #expect(offModel.elapsedStart(now: now) == nil)
+    }
+
+    @Test func 予定のセット数は_種目の行の数_無ければ前回のセット数_それも無ければ1() {
+        #expect(RecordModel.plannedCount(initialRowCount: 3, previous: 5) == 3)
+        #expect(RecordModel.plannedCount(initialRowCount: 0, previous: 5) == 5)
+        #expect(RecordModel.plannedCount(initialRowCount: 0, previous: 0) == 1)
+    }
+
+    @Test func 新しい記録は前回と同じ数の行を並べ_今日の記録を開き直すと残りの行を並べる() async throws {
+        let exercise = try insertExercise()
+        _ = try insertRecord(exercise, at: daysAgo(2), sets: [(60, 10), (60, 10), (60, 8)])
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        #expect(model.rows.count == 3)
+
+        model.setValue(model.rows[0].id, \.weight, "60")
+        model.setValue(model.rows[0].id, \.reps, "10")
+        let reopened = RecordModel()
+        try await reopened.load(.existing(recordId: model.record!.id!), database: database)
+        #expect(reopened.rows.map { $0.saved != nil } == [true, false, false])
+    }
+
+    @Test func 前日以前の記録には予定の行を並べない() async throws {
+        let exercise = try insertExercise(initialRowCount: 3)
+        let past = try insertRecord(exercise, at: daysAgo(2), sets: [(60, 10)])
+        let model = RecordModel()
+        try await model.load(.existing(recordId: past.id!), database: database)
+        #expect(model.rows.count == 1)
+    }
+
+    @Test func 次に打つ行は_いちばん下のセットのすぐ下で_それより下は予定の行() async throws {
+        let exercise = try insertExercise(initialRowCount: 3)
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        #expect(model.nextRowIndex == 0)
+        #expect((0..<3).map(model.isPlanned) == [false, true, true])
+        #expect(!model.isTypingNextRow)
+
+        model.setValue(model.rows[0].id, \.weight, "60")
+        #expect(model.isTypingNextRow)
+        model.setValue(model.rows[0].id, \.reps, "10")
+        #expect(model.lastSetIndex == 0)
+        #expect(model.nextRowIndex == 1)
+        #expect((0..<3).map(model.isPlanned) == [false, false, true])
+        #expect(!model.isTypingNextRow)
+
+        #expect(model.duplicateLastSet())
+        #expect(model.duplicateLastSet())
+        #expect(model.nextRowIndex == nil)
+        #expect(model.rows.count == 3)
+    }
+
+    @Test func 打ち終えた行の次は_下の行で_一番下なら行を足す() async throws {
+        let exercise = try insertExercise(initialRowCount: 2)
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+        let (first, second) = (model.rows[0].id, model.rows[1].id)
+
+        #expect(model.rowAfter(first) == second)
+        let added = try #require(model.rowAfter(second))
+        #expect(model.rows.map(\.id) == [first, second, added])
     }
 }

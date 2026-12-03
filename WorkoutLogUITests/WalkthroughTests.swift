@@ -61,8 +61,9 @@ final class WalkthroughTests: XCTestCase {
         tap(button("新しい記録"), "新しい記録")
         shot("05-記録-新規")
 
-        tap(button("セットを追加"), "セットを追加")
+        // 新しい記録は、予定の行を 1 行並べて開く。その行の重さの欄を押して打ち始める
         let fields = app.textFields.matching(identifier: "重さと回数")
+        tap(fields.element(boundBy: 0), "1 行目の重さ")
         if fields.count >= 2 {
             // 数字以外の文字も打つ。「1a00」を 1 回の typeText で打つと欄に「1」だけが残ったので、分けて打つ
             for text in ["1", "a", "02.5"] {
@@ -101,13 +102,10 @@ final class WalkthroughTests: XCTestCase {
             sleep(1)
             XCTAssertTrue(app.keyboards.firstMatch.exists, "打っている欄の余白を押すと、キーボードが閉じる")
             shot("09-記録-2セット目")
-            // 行の最後の欄のボタンは「閉じる」で、行を足さずにキーボードを閉じる
-            XCTAssertFalse(button("次へ").exists, "行の最後の欄で「次へ」が出ている")
-            tap(button("閉じる"), "閉じる 最後の欄")
-            XCTAssertTrue(app.keyboards.firstMatch.waitToDisappear(timeout: 3), "「閉じる」でキーボードが閉じない")
-            XCTAssertEqual(fields.count, 4, "「閉じる」で行が増えた")
-            tap(button("セットを追加"), "セットを追加 3 回目")
-            XCTAssertTrue(fields.element(boundBy: 4).waitToAppear(timeout: 3), "「＋」で行が増えない")
+            // 行を打ち終えていれば、行の最後の欄のボタンも「次へ」で、次の行の重さの欄へ移る。一番下の行なので、行を足す
+            XCTAssertFalse(button("閉じる").exists, "打ち終えた行の最後の欄で「閉じる」が出ている")
+            tap(button("次へ"), "次へ 最後の欄から次の行")
+            XCTAssertTrue(fields.element(boundBy: 4).waitToAppear(timeout: 3), "「次へ」で行が増えない")
             fields.element(boundBy: 4).typeText("60")
             XCTAssertEqual(fields.element(boundBy: 4).value as? String, "60", "足した行の重さの欄へ移らない")
             // 打っている欄は、キーボードのツールバーより上に出る
