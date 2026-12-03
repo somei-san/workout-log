@@ -198,11 +198,12 @@ class SnapshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["セットを追加"].waitToAppear(timeout: 5))
         snapshot("1-new")
 
-        app.buttons["セットを追加"].tap()
+        // 新しい記録は、予定の行を 1 行並べて開く。その行の重さの欄を押す
         let fields = app.textFields.matching(identifier: "重さと回数")
         XCTAssertTrue(fields.element(boundBy: 1).waitToAppear(timeout: 5))
         let weight = fields.element(boundBy: 0), reps = fields.element(boundBy: 1)
-        // 足した行の重さの欄に、カーソルが移ってキーパッドが出る
+        weight.tap()
+        // 押した行の重さの欄に、カーソルが移ってキーパッドが出る
         guard app.keyboards.firstMatch.waitToAppear(timeout: 10) else { return XCTFail("キーパッドが出ない") }
         snapshot("2-keypad")
 

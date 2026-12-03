@@ -81,13 +81,21 @@ final class RecordModel {
         openedDay = today
         isPast = loaded.record?.isPast(today: today) ?? false
         isEditing = !isPast
-        rows = loaded.record == nil
-            ? (0..<loaded.exercise.initialRowCount).map { _ in SetRow() }
-            : loaded.sets.map { set in
-                SetRow(saved: set, weight: Format.weight(set.weight), reps: String(set.reps),
-                       rpe: set.rpe.map(Format.weight) ?? "", rir: set.rir.map(String.init) ?? "")
-            }
+        rows = loaded.sets.map { set in
+            SetRow(saved: set, weight: Format.weight(set.weight), reps: String(set.reps),
+                   rpe: set.rpe.map(Format.weight) ?? "", rir: set.rir.map(String.init) ?? "")
+        }
         await loadContext()
+        // 予定の行は前回のセット数で決めるので、前回を読んでから並べる。前日以前の記録には並べない
+        if !isPast {
+            let planned = Self.plannedCount(initialRowCount: loaded.exercise.initialRowCount, previous: previousSets?.count ?? 0)
+            rows += (rows.count..<max(rows.count, planned)).map { _ in SetRow() }
+        }
+    }
+
+    /// その日にやる予定のセット数。種目に行の数を決めてあればその数、決めていなければ前回のセット数、前回も無ければ 1
+    static func plannedCount(initialRowCount: Int, previous: Int) -> Int {
+        initialRowCount > 0 ? initialRowCount : max(previous, 1)
     }
 
     /// 前回と、同じ日に別の記録があるか。日付と時刻を変えると変わるので、変えるたびに読み直す
@@ -115,9 +123,38 @@ final class RecordModel {
         return row.id
     }
 
+    /// いちばん下のセット（重さと回数を保存した行）の位置。セットが無ければ nil
+    var lastSetIndex: Int? {
+        rows.lastIndex { $0.saved != nil }
+    }
+
     /// いちばん下のセット（重さと回数を保存した行）。同じセットを足すときに写す元
     var lastSet: WorkoutSet? {
-        rows.last { $0.saved != nil }?.saved
+        lastSetIndex.map { rows[$0] }?.saved
+    }
+
+    /// 次に打つ行の位置。いちばん下のセットのすぐ下の行で、無ければ nil。
+    /// 行は上から順に埋めるので、打てる空の行はこの 1 行だけにする。空の行がセットの間に挟まらないようにするため
+    var nextRowIndex: Int? {
+        let i = (lastSetIndex ?? -1) + 1
+        return i < rows.count ? i : nil
+    }
+
+    /// 予定の行か。次に打つ行より下の行で、薄く出して打てなくする
+    func isPlanned(_ i: Int) -> Bool {
+        nextRowIndex.map { i > $0 } ?? false
+    }
+
+    /// 次に打つ行に、重さか回数を打ち始めたか。打ち始めたら、境目の複製のボタンを消し、経過時間を脇に寄せる
+    var isTypingNextRow: Bool {
+        guard let i = nextRowIndex else { return false }
+        return !rows[i].weight.isEmpty || !rows[i].reps.isEmpty
+    }
+
+    /// 行の次の行の ID。行が一番下なら、空の行を足してその ID を返す。「次へ」で 1 セットを打ち終えたときに移る先
+    func rowAfter(_ rowId: UUID) -> UUID? {
+        guard let i = index(of: rowId) else { return nil }
+        return i + 1 < rows.count ? rows[i + 1].id : addRow()
     }
 
     /// 経過時間を測り始める時刻。いちばん下のセットの入力時刻で、出さないときは nil。
