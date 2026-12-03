@@ -7,6 +7,7 @@ struct HistoryView: View {
     @Binding var path: [Route]
 
     @Environment(\.appDatabase) private var database
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var exercise: Exercise?
     @State private var summaries: [RecordSummary] = []
     @State private var isEditingExercise = false
@@ -92,10 +93,13 @@ struct HistoryView: View {
             let observation = ValueObservation.tracking { db in
                 (try Exercise.fetchOne(db, id: exerciseId), try RecordSummary.fetchAll(db, exerciseId: exerciseId))
             }
+            // 記録を消したときは、行をいきなり消さずに、薄く消して下の行をすべらせて詰める
+            var isFirst = true
             do {
                 for try await (exercise, summaries) in observation.values(in: database.reader) {
                     self.exercise = exercise
-                    self.summaries = summaries
+                    Motion.update(animated: !isFirst, reduceMotion: reduceMotion) { self.summaries = summaries }
+                    isFirst = false
                 }
             } catch {
                 print("種目の履歴を読めない: \(error)")

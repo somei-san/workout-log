@@ -9,6 +9,9 @@ struct HomeView: View {
 
     @Environment(\.appDatabase) private var database
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 見方や並べ方を変えたときに、同じ種目のカードを新しい位置へすべらせるための名前の範囲
+    @Namespace private var cardSpace
     @AppStorage("home.mode") private var mode = Mode.all
     /// 並べ方は見方ごとに覚えておく
     @AppStorage("home.sort.all") private var sortAll = SortRule.elapsedDesc
@@ -32,26 +35,31 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                let visible = rule.sorted(cards.filter { !$0.exercise.isHidden }, today: today)
-                switch mode {
-                case .all:
-                    grid(visible)
-                case .part:
-                    let groups = Dictionary(grouping: visible, by: \.exercise.part)
-                    let parts = PartOrder.decode(partOrder).filter { groups[$0] != nil }
-                    ForEach(parts.indices, id: \.self) { i in
-                        partSection(parts[i], groups[parts[i]]!, index: i, parts: parts, groups: groups)
+                VStack {
+                    let visible = rule.sorted(cards.filter { !$0.exercise.isHidden }, today: today)
+                    switch mode {
+                    case .all:
+                        grid(visible)
+                    case .part:
+                        let groups = Dictionary(grouping: visible, by: \.exercise.part)
+                        let parts = PartOrder.decode(partOrder).filter { groups[$0] != nil }
+                        ForEach(parts.indices, id: \.self) { i in
+                            partSection(parts[i], groups[parts[i]]!, index: i, parts: parts, groups: groups)
+                        }
+                    }
+                    let hidden = rule.sorted(cards.filter(\.exercise.isHidden), today: today)
+                    if !hidden.isEmpty {
+                        DisclosureGroup("非表示の種目(\(hidden.count))", isExpanded: $showsHidden) {
+                            grid(hidden)
+                        }
+                        .font(.footnote)
+                        .padding(.horizontal)
+                        .padding(.vertical, 12)
                     }
                 }
-                let hidden = rule.sorted(cards.filter(\.exercise.isHidden), today: today)
-                if !hidden.isEmpty {
-                    DisclosureGroup("非表示の種目(\(hidden.count))", isExpanded: $showsHidden) {
-                        grid(hidden)
-                    }
-                    .font(.footnote)
-                    .padding(.horizontal)
-                    .padding(.vertical, 12)
-                }
+                // 見方や並べ方を変えたら、いきなり並べ直さずに、同じカードを新しい位置へすべらせる（切り替えの Binding で動かす）。
+                // 視差効果を減らす設定では、カードをすべらせずに、一覧ごと薄く消して出し直す
+                .id(reduceMotion ? "\(mode)-\(rule)" : "cards")
             }
             // 並べ替えの間は、種目のグリッドを隠し、部位の帯だけを上に並べる。
             // グリッドは消さずに透明にする。消すと、ドラッグを受けている部位の名前も消え、ドラッグが途切れるため
@@ -84,7 +92,7 @@ struct HomeView: View {
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Picker("並べ替え [\(mode == .all ? "すべて" : "部位")]", selection: mode == .all ? $sortAll : $sortPart) {
+                        Picker("並べ替え [\(mode == .all ? "すべて" : "部位")]", selection: (mode == .all ? $sortAll : $sortPart).animation(motion)) {
                             ForEach(SortRule.allCases, id: \.self) { Text($0.label).tag($0) }
                         }
                         .pickerStyle(.inline)
@@ -136,8 +144,11 @@ struct HomeView: View {
             let today = today
             let observation = ValueObservation.tracking { db in try ExerciseCard.fetchAll(db, today: today) }
             do {
+                // 種目を足したり、消したり、非表示にしたりしたときは、カードを薄く出し入れして、周りのカードをすべらせて詰める
+                var isFirst = true
                 for try await value in observation.values(in: database.reader) {
-                    cards = value
+                    Motion.update(animated: !isFirst, reduceMotion: reduceMotion) { cards = value }
+                    isFirst = false
                 }
             } catch {
                 print("ホームの種目を読めない: \(error)")
@@ -146,7 +157,7 @@ struct HomeView: View {
     }
 
     private var modePicker: some View {
-        Picker("見方", selection: $mode) {
+        Picker("見方", selection: $mode.animation(motion)) {
             Text("すべて").tag(Mode.all)
             Text("部位").tag(Mode.part)
         }
@@ -219,6 +230,8 @@ struct HomeView: View {
                 NavigationLink(value: Route.history(exerciseId: card.exercise.id!)) {
                     ExerciseCardView(card: card, today: today)
                 }
+                // 「すべて」と「部位」では別のグリッドに並ぶので、同じ種目のカードを結び付けて、前の位置から動かす
+                .matchedGeometryEffect(id: card.exercise.id, in: cardSpace, isOn: !reduceMotion)
                 .buttonStyle(.plain)
                 .contextMenu {
                     let exercise = card.exercise
@@ -248,6 +261,8 @@ struct HomeView: View {
     }
 
     private var rule: SortRule { mode == .all ? sortAll : sortPart }
+
+    private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
 }
 
 private struct ExerciseCardView: View {
@@ -278,5 +293,17 @@ private struct ExerciseCardView: View {
     private var subtitle: String {
         guard let day = card.lastDay, let days = card.elapsedDays(today: today) else { return "未実施" }
         return "\(days)日前 " + String(format: "%02d/%02d", day.month, day.day)
+    }
+}
+
+private extension View {
+    /// isOn のときだけ matchedGeometryEffect を掛ける。視差効果を減らす設定では、カードをすべらせないため
+    @ViewBuilder
+    func matchedGeometryEffect(id: Int64?, in namespace: Namespace.ID, isOn: Bool) -> some View {
+        if isOn {
+            matchedGeometryEffect(id: id, in: namespace)
+        } else {
+            self
+        }
     }
 }
