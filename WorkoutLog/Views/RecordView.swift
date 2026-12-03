@@ -204,14 +204,14 @@ struct RecordView: View {
                         EmptyView()
                     }
                     Spacer()
-                    // 打ちながら押すボタンなので、文字を入れた塗りのボタンにして大きくする
+                    // 1 セットごとに何度も押すボタンなので、塗らずに文字を大きくし、押せる範囲を広げる
                     Button(action: moveToNextField) {
                         Text(closesKeyboard ? "閉じる" : "次へ")
-                            .font(.body.weight(.semibold))
-                            .padding(.horizontal, 6)
+                            .font(.title3)
+                            .padding(.horizontal, 8)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
                     // `.tint(.accentColor)` は、画面全体ではなくツールバーのボタンそれぞれに付ける。画面全体に付けると、過去の記録の「編集」のボタンまで `.accentColor` になるため
                     .tint(.accentColor)
                 }
