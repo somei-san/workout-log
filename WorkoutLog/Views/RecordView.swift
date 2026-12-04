@@ -310,9 +310,9 @@ struct RecordView: View {
             // 行の下の線は、OS の区切り線ではなく、行の背景に自分で引く。
             // OS の区切り線は、行を消して下の行が詰まり終わった後に、出し入れがまとめて反映され、線が一瞬出て消えるため。
             // 背景に引けば、線は行と一緒に動き、出し入れも行の動きと同じ時間で薄く変わる。
-            // いちばん下のセットの下の線は、境目が自分で引く
+            // いちばん下のセットの下の線は、境目が自分で引く。一番下の行の下には「＋」が来るので、線を引かない
             .listRowSeparator(.hidden, edges: .bottom)
-            .listRowBackground(rowBackground(showsLine: i != model.lastSetIndex))
+            .listRowBackground(rowBackground(showsLine: i != model.lastSetIndex && i != model.rows.count - 1))
             .swipeActions {
                 // destructive にすると、最後のセットで確認を出す前に行を消すアニメーションが走る
                 Button("削除") { deleteRow(row.id) }
