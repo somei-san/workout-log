@@ -307,8 +307,12 @@ struct RecordView: View {
                     editRow(i, row)
                 }
             }
+            // 行の下の線は、OS の区切り線ではなく、行の背景に自分で引く。
+            // OS の区切り線は、行を消して下の行が詰まり終わった後に、出し入れがまとめて反映され、線が一瞬出て消えるため。
+            // 背景に引けば、線は行と一緒に動き、出し入れも行の動きと同じ時間で薄く変わる。
             // いちばん下のセットの下の線は、境目が自分で引く
-            .listRowSeparator(i == model.lastSetIndex ? .hidden : .automatic, edges: .bottom)
+            .listRowSeparator(.hidden, edges: .bottom)
+            .listRowBackground(rowBackground(showsLine: i != model.lastSetIndex))
             .swipeActions {
                 // destructive にすると、最後のセットで確認を出す前に行を消すアニメーションが走る
                 Button("削除") { deleteRow(row.id) }
@@ -323,6 +327,18 @@ struct RecordView: View {
             // 閲覧モードは空の行を出さないので、番号はセットだけで数える
             viewRow(model.rows[..<i].filter { $0.saved != nil }.count + 1, set)
         }
+    }
+
+    /// 編集モードの行の背景。下の端に、OS の区切り線と同じ太さ（1pt）、色、左右の余白で線を引く
+    private func rowBackground(showsLine: Bool) -> some View {
+        Color(uiColor: .systemBackground)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Color(uiColor: .separator))
+                    .frame(height: 1)
+                    .padding(.horizontal, rowInset)
+                    .opacity(showsLine ? 1 : 0)
+            }
     }
 
     /// 予定の行。次に打つ行より下の空の行で、薄く出して打てなくする。押すと次に打つ行に入る
