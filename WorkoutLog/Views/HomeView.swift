@@ -28,6 +28,7 @@ struct HomeView: View {
     @State private var cards: [ExerciseCard] = []
     @State private var path: [Route] = []
     @State private var isAdding = false
+    @State private var isShowingSettings = false
     @State private var showsHidden = false
     @State private var editing: Exercise?
     @State private var deleting: Exercise?
@@ -101,9 +102,7 @@ struct HomeView: View {
                     }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    NavigationLink(value: Route.settings) {
-                        Label("設定", systemImage: "gearshape")
-                    }
+                    Button("設定", systemImage: "gearshape") { isShowingSettings = true }
                     Button("種目を追加", systemImage: "plus") { isAdding = true }
                 }
             }
@@ -118,17 +117,17 @@ struct HomeView: View {
                     RecordView(target: .new(exerciseId: exerciseId))
                 case .analysis(let exerciseId):
                     AnalysisView(exerciseId: exerciseId)
-                case .settings:
-                    SettingsView()
-                case .csvImport:
-                    CSVImportView()
                 }
             }
             .sheet(isPresented: $isAdding) {
                 ExerciseFormView(exercise: Exercise(name: "", part: .chest))
             }
+            .sheet(isPresented: $isShowingSettings) {
+                SettingsSheet()
+            }
+            // 長押しの「種目の設定」は、設定のシートを「この種目」を選んで開く
             .sheet(item: $editing) { exercise in
-                ExerciseFormView(exercise: exercise)
+                SettingsSheet(exercise: exercise)
             }
             .sheet(item: $deleting) { exercise in
                 ExerciseDeleteView(exercise: exercise)
