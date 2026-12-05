@@ -34,6 +34,15 @@ final class HomeScrollTests: XCTestCase {
         assertScrolls(from: start, watching: app.staticTexts["肩"], "部位の名前の右の空いたところからスクロールできない")
     }
 
+    /// 比べるため。カードの上からはスクロールできる
+    func testScrollFromCard() {
+        launch(mode: "all")
+        let card = app.card("種目1")
+        XCTAssertTrue(card.waitToAppear(timeout: 5))
+        let start = app.card("種目10").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        assertScrolls(from: start, watching: card, "カードの上からスクロールできない")
+    }
+
     func testScrollFromGapBetweenCards() {
         launch(mode: "all")
         let card = app.card("種目1")
