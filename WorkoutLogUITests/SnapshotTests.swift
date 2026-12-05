@@ -169,7 +169,7 @@ class SnapshotTests: XCTestCase {
         button("キャンセル").tap()
         guard app.buttons["追加"].waitToDisappear(timeout: 5) else { return XCTFail("キャンセルで種目を足す画面が閉じない") }
         button("設定").tap()
-        XCTAssertTrue(app.buttons["BackButton"].firstMatch.waitToAppear(timeout: 5), "設定の画面に移らない")
+        XCTAssertTrue(app.buttons["閉じる"].waitToAppear(timeout: 5), "設定のシートが出ない")
         snapshot("3-settings")
 
         // 「データを読み込む」が画面の下の外にあると、押せないことがある。押せる位置に来るまで送る。
@@ -233,7 +233,7 @@ class SnapshotTests: XCTestCase {
         snapshot("8-two-sets")
     }
 
-    /// 種目の履歴・記録の日付のシート・分析の画面を、1 回の起動で続けて撮る。
+    /// 種目の履歴・記録の日付のシート・分析の画面・種目の履歴から開いた設定を、1 回の起動で続けて撮る。
     /// 画面を順に進めるので、途中で XCTFail で返るか throw すると、後の画面は撮らない
     func testHistoryAndAnalysis() throws {
         launch(exercises: [("ベンチプレス", "chest")])
@@ -262,6 +262,16 @@ class SnapshotTests: XCTestCase {
 
         button("この種目の分析").tap()
         snapshot("4-analysis")
+
+        // 種目の履歴の歯車は、設定を「この種目」を選んで開く
+        back()
+        button("設定").tap()
+        guard app.buttons["閉じる"].waitToAppear(timeout: 5) else { return XCTFail("設定のシートが出ない") }
+        snapshot("5-settings-exercise")
+
+        app.buttons["アプリ全体"].tap()
+        guard app.staticTexts["外観"].waitToAppear(timeout: 5) else { return XCTFail("「アプリ全体」に切り替わらない") }
+        snapshot("6-settings-app")
     }
 
     /// ホームの並べ替えのメニュー・種目の長押しのメニュー・種目の削除の画面を、1 回の起動で続けて撮る。

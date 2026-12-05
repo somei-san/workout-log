@@ -192,6 +192,7 @@ struct RecordView: View {
                         // 空の行・境目・「＋」がまとめて出入りするので、いきなり変えずに動かす
                         withAnimation(motion) { model.isEditing.toggle() }
                     }
+                    .noButtonShapeUnderline()
                 }
             }
         }
@@ -217,6 +218,7 @@ struct RecordView: View {
                     }
                     // `.tint(.accentColor)` は、画面全体ではなくツールバーのボタンそれぞれに付ける。画面全体に付けると、過去の記録の「編集」のボタンまで `.accentColor` になるため
                     .tint(.accentColor)
+                    .noButtonShapeUnderline(tinted: true)
                 }
             }
         }
@@ -560,6 +562,7 @@ struct RecordView: View {
             }
         }
         .tint(.accentColor)
+        .noButtonShapeUnderline(tinted: true)
         .disabled(value == nil)
     }
 
@@ -764,6 +767,7 @@ private struct DateTimeSheet: View {
                         onDone(date)
                         dismiss()
                     }
+                    .noButtonShapeUnderline(emphasized: true)
                 }
             }
         }
