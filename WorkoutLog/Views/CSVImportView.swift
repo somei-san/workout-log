@@ -162,6 +162,7 @@ private struct CSVImportConfirmView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("キャンセル") { dismiss() }
+                        .noButtonShapeUnderline()
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("読み込む", action: onImport)

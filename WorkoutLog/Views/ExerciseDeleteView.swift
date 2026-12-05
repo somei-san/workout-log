@@ -49,6 +49,7 @@ struct ExerciseDeleteView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("キャンセル") { dismiss() }
+                        .noButtonShapeUnderline()
                 }
             }
         }
