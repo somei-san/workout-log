@@ -18,9 +18,11 @@ struct ExerciseFormView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("キャンセル") { dismiss() }
+                        .noButtonShapeUnderline()
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("追加", action: save)
+                        .noButtonShapeUnderline(emphasized: true)
                         .disabled(trimmedName.isEmpty)
                 }
             }

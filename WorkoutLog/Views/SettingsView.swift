@@ -50,6 +50,7 @@ struct SettingsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("閉じる") { dismiss() }
+                        .noButtonShapeUnderline(emphasized: true)
                 }
             }
         }

@@ -6,10 +6,13 @@ import SwiftUI
 struct QuietTextButtonStyle: ButtonStyle {
     /// アクセントの色で出すか。出さないときは本文と同じ色にする（ツールバーの文字のボタンの普段の色）
     var tinted: Bool
+    /// 太くするか。ツールバーの確定のボタン（「完了」「閉じる」など）は、OS が普段から太くしているのでそろえる
+    var emphasized: Bool
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .fontWeight(emphasized ? .semibold : nil)
             .foregroundStyle(tinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             // 押せないときと押している間は、普段のボタンと同じく薄くする
             .opacity(isEnabled ? (configuration.isPressed ? 0.4 : 1) : 0.3)
@@ -19,12 +22,13 @@ struct QuietTextButtonStyle: ButtonStyle {
 
 private struct NoButtonShapeUnderline: ViewModifier {
     var tinted: Bool
+    var emphasized: Bool
     @Environment(\.accessibilityShowButtonShapes) private var showsButtonShapes
 
     func body(content: Content) -> some View {
         // 「ボタンの形」がオフのときは、今までどおり OS のスタイルのまま出す
         if showsButtonShapes {
-            content.buttonStyle(QuietTextButtonStyle(tinted: tinted))
+            content.buttonStyle(QuietTextButtonStyle(tinted: tinted, emphasized: emphasized))
         } else {
             content
         }
@@ -33,7 +37,7 @@ private struct NoButtonShapeUnderline: ViewModifier {
 
 extension View {
     /// 「ボタンの形」がオンでも、文字のボタンに下線を引かせない
-    func noButtonShapeUnderline(tinted: Bool = false) -> some View {
-        modifier(NoButtonShapeUnderline(tinted: tinted))
+    func noButtonShapeUnderline(tinted: Bool = false, emphasized: Bool = false) -> some View {
+        modifier(NoButtonShapeUnderline(tinted: tinted, emphasized: emphasized))
     }
 }
