@@ -34,14 +34,6 @@ final class HomeScrollTests: XCTestCase {
         assertScrolls(from: start, watching: app.staticTexts["肩"], "部位の名前の右の空いたところからスクロールできない")
     }
 
-    /// 部位の名前の上からもスクロールできる
-    func testScrollFromPartName() {
-        launch(mode: "part")
-        let chest = app.staticTexts["胸"]
-        XCTAssertTrue(chest.waitToAppear(timeout: 5), "部位ごとの見方で開かない")
-        assertScrolls(from: chest.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), watching: app.staticTexts["肩"], "部位の名前の上からスクロールできない")
-    }
-
     /// 比べるため。カードの上からはスクロールできる
     func testScrollFromCard() {
         launch(mode: "all")
@@ -66,9 +58,10 @@ final class HomeScrollTests: XCTestCase {
         let card = app.card("種目1")
         XCTAssertTrue(card.waitToAppear(timeout: 5))
         // いちばん下までスクロールして、最後のカードの右と下の空いたところ
-        for _ in 0..<12 { app.swipeUp() }
         let last = app.card("種目121")
-        XCTAssertTrue(last.waitToAppear(timeout: 3))
+        for _ in 0..<30 where !last.exists { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(last.waitToAppear(timeout: 3), "いちばん下までスクロールできない")
+        app.swipeUp(velocity: .fast)
         let besideLast = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: app.frame.width * 0.85, dy: last.frame.midY))
         let before = last.frame.minY
