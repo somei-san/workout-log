@@ -84,7 +84,6 @@ struct RecordView: View {
     @Environment(\.displayScale) private var displayScale
     @State private var model = RecordModel()
     @State private var isChoosingDate = false
-    @State private var isShowingSettings = false
     @State private var isConfirmingRecordDelete = false
     @FocusState private var focus: Field?
     @FocusState private var isMemoFocused: Bool
@@ -186,13 +185,8 @@ struct RecordView: View {
                     }
                 }
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("設定", systemImage: "gearshape") {
-                    focus = nil
-                    isMemoFocused = false
-                    isShowingSettings = true
-                }
-                if model.isPast {
+            if model.isPast {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(model.isEditing ? "完了" : "編集") {
                         focus = nil
                         // 空の行・境目・「＋」がまとめて出入りするので、いきなり変えずに動かす
@@ -242,11 +236,6 @@ struct RecordView: View {
             withAnimation(Self.keyboardAnimation(note)) { isKeyboardShown = false }
         }
         .dismissesKeyboardOnTapOutside()
-        .sheet(isPresented: $isShowingSettings, onDismiss: {
-            Task { await model.reloadExercise() }
-        }) {
-            SettingsSheet(exercise: model.exercise)
-        }
         .sheet(isPresented: $isChoosingDate) {
             DateTimeSheet(date: model.performedAt, timeZone: model.record?.timeZone ?? .current) { date in
                 model.changeDate(date)

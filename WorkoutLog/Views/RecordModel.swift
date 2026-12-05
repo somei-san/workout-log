@@ -98,19 +98,6 @@ final class RecordModel {
         initialRowCount > 0 ? initialRowCount : max(previous, 1)
     }
 
-    /// 種目を読み直す。設定のシートで種目の名前や経過時間を出すかを変えたときに、画面に効かせるため。
-    /// 予定の行の数は、開いたときに並べた分のまま変えない
-    func reloadExercise() async {
-        guard let database, let exerciseId = exercise?.id else { return }
-        do {
-            if let reloaded = try await database.reader.read({ db in try Exercise.fetchOne(db, id: exerciseId) }) {
-                exercise = reloaded
-            }
-        } catch {
-            print("種目を読み直せない: \(error)")
-        }
-    }
-
     /// 前回と、同じ日に別の記録があるか。日付と時刻を変えると変わるので、変えるたびに読み直す
     func loadContext() async {
         guard let database, let exerciseId = exercise?.id else { return }
