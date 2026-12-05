@@ -10,12 +10,18 @@ struct QuietTextButtonStyle: ButtonStyle {
     var emphasized: Bool
     @Environment(\.isEnabled) private var isEnabled
 
+    /// 押せないときは、普段のボタンと同じく、アクセントの色ではなく薄い灰色にする
+    private var foreground: AnyShapeStyle {
+        if !isEnabled { return AnyShapeStyle(.tertiary) }
+        return tinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary)
+    }
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .fontWeight(emphasized ? .semibold : nil)
-            .foregroundStyle(tinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-            // 押せないときと押している間は、普段のボタンと同じく薄くする
-            .opacity(isEnabled ? (configuration.isPressed ? 0.4 : 1) : 0.3)
+            .foregroundStyle(foreground)
+            // 押している間は、普段のボタンと同じく薄くする
+            .opacity(configuration.isPressed ? 0.4 : 1)
             .contentShape(.rect)
     }
 }
