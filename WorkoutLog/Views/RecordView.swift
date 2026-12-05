@@ -757,7 +757,7 @@ private struct DateTimeSheet: View {
             .environment(\.timeZone, timeZone)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("キャンセル") { dismiss() }
+                    Button("キャンセル", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("完了") {
