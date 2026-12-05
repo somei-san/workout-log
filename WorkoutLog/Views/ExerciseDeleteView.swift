@@ -7,7 +7,7 @@ struct ExerciseDeleteView: View {
 
     @Environment(\.appDatabase) private var database
     @Environment(\.dismiss) private var dismiss
-    @State private var recordCount = 0
+    @State private var recordCount: Int?
     @State private var confirmation = ""
 
     var body: some View {
@@ -16,14 +16,14 @@ struct ExerciseDeleteView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(exercise.name)
                         .font(.title2.bold())
-                    Text("この種目の記録 \(recordCount) 回分と、そのメモがすべて消えます。\n消した記録は元に戻せません。")
+                    Text(warning)
                         .font(.subheadline)
                         .foregroundStyle(.red)
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.red.opacity(0.08), in: .rect(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(.red.opacity(0.4)))
-                    Text("記録を残したまま一覧から外すときは、削除ではなく「非表示」を使う。")
+                    Text("記録を残したまま一覧から外したいときは、削除ではなく「非表示」を使ってください。")
                         .font(.subheadline)
                     VStack(alignment: .leading, spacing: 6) {
                         Text("確認のため「削除」と入力してください")
@@ -57,6 +57,18 @@ struct ExerciseDeleteView: View {
             recordCount = (try? await database.reader.read { db in
                 try WorkoutRecord.filter(Column("exerciseId") == id).fetchCount(db)
             }) ?? 0
+        }
+    }
+
+    /// 赤い枠の警告。記録がまだ無い種目に「0 回分が消えます」と出さないよう出し分ける
+    private var warning: String {
+        switch recordCount {
+        case 0:
+            "この種目にはまだ記録がありません。\n削除した種目は元に戻せません。"
+        case let count?:
+            "この種目の記録 \(count) 回分と、そのメモがすべて消えます。\n消した記録は元に戻せません。"
+        case nil:
+            "この種目の記録と、そのメモがすべて消えます。\n消した記録は元に戻せません。"
         }
     }
 
