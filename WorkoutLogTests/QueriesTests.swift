@@ -36,26 +36,6 @@ struct QueriesTests {
         #expect(cards.first?.frequency3m == 3)
     }
 
-    @Test func 前回のメモの有無は最後の1回の記録で決める() throws {
-        let cards = try database.writer.write { db in
-            var never = Exercise(name: "未実施", part: .chest)
-            try never.insert(db)
-            var latestWithMemo = Exercise(name: "最後にメモ", part: .back)
-            try latestWithMemo.insert(db)
-            var olderWithMemo = Exercise(name: "前にメモ", part: .leg)
-            try olderWithMemo.insert(db)
-            for (exercise, memos) in [(latestWithMemo, ["", "重かった"]), (olderWithMemo, ["重かった", ""])] {
-                for (i, memo) in memos.enumerated() {
-                    var record = WorkoutRecord(exerciseId: exercise.id!, performedAt: try date("2026-10-1\(i)T03:00:00Z"), memo: memo)
-                    try record.insert(db)
-                }
-            }
-            return try ExerciseCard.fetchAll(db, today: LocalDay(try date("2026-10-17T03:00:00Z"), timeZone: .gmt))
-        }
-        let hasMemo = Dictionary(uniqueKeysWithValues: cards.map { ($0.exercise.name, $0.lastHasMemo) })
-        #expect(hasMemo == ["未実施": false, "最後にメモ": true, "前にメモ": false])
-    }
-
     @Test(arguments: [
         ("2026-10-17", 3, "2026-07-18"),
         ("2026-05-30", 3, "2026-03-01"),

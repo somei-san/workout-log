@@ -276,17 +276,10 @@ private struct ExerciseCardView: View {
                 Text(card.exercise.name)
                     .font(.subheadline.bold())
                     .lineLimit(2)
-                HStack(spacing: 3) {
-                    Text(subtitle)
-                        .lineLimit(1)
-                    // 前回の記録にメモを書いたかを、種目の履歴を開かずに分かるようにする。種目の履歴の行と同じ印
-                    if card.lastHasMemo {
-                        Image(systemName: "note.text")
-                            .accessibilityLabel("前回のメモあり")
-                    }
-                }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                Text(subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             Spacer(minLength: 0)
         }

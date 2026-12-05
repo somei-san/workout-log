@@ -6,8 +6,6 @@ struct ExerciseCard: Identifiable, Sendable, FetchableRecord {
     var exercise: Exercise
     var lastAt: Date?
     var lastUtcOffset: Int?
-    /// 最後の 1 回の記録にメモがあるか。未実施なら false
-    var lastHasMemo: Bool
     /// 直近 4 週間の 1 回の記録の数
     var frequency4w: Int
     /// 直近 3 か月の 1 回の記録の数
@@ -19,7 +17,6 @@ struct ExerciseCard: Identifiable, Sendable, FetchableRecord {
         exercise = try Exercise(row: row)
         lastAt = row["lastAt"]
         lastUtcOffset = row["lastUtcOffset"]
-        lastHasMemo = row["lastHasMemo"] ?? false
         frequency4w = row["frequency4w"]
         frequency3m = row["frequency3m"]
     }
@@ -50,7 +47,7 @@ struct ExerciseCard: Identifiable, Sendable, FetchableRecord {
         // performedAt は UTC なので、utcOffset を足してから日付を切り出す
         let localDay = "date(performedAt, utcOffset || ' minutes')"
         return try ExerciseCard.fetchAll(db, sql: """
-            SELECT exercise.*, r.performedAt AS lastAt, r.utcOffset AS lastUtcOffset, r.memo != '' AS lastHasMemo,
+            SELECT exercise.*, r.performedAt AS lastAt, r.utcOffset AS lastUtcOffset,
                 (SELECT COUNT(*) FROM record WHERE exerciseId = exercise.id AND \(localDay) >= ?) AS frequency4w,
                 (SELECT COUNT(*) FROM record WHERE exerciseId = exercise.id AND \(localDay) >= ?) AS frequency3m
             FROM exercise

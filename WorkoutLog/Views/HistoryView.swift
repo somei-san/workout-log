@@ -119,7 +119,7 @@ private struct HistoryRow: View {
                 .monospacedDigit()
             Spacer()
             if !summary.record.memo.isEmpty {
-                Image(systemName: "note.text")
+                Image(systemName: "square.and.pencil")
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("メモあり")
             }
