@@ -171,7 +171,6 @@ struct HomeView: View {
             Text(part.label)
                 .font(.footnote.bold())
                 .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal)
                 .padding(.top, 8)
                 .contentShape(.rect)
@@ -185,6 +184,9 @@ struct HomeView: View {
                         Button("後ろへ移動") { save(parts.moving(from: index, to: index + 1)) }
                     }
                 }
+                // 長押しを受けるのは名前のまわりだけにする。行の幅いっぱいで受けると、名前の右の空いたところに
+                // 指を置いたときにもスクロールせず、長押しを待ってしまう（#114）
+                .frame(maxWidth: .infinity, alignment: .leading)
             grid(cards)
         }
     }
