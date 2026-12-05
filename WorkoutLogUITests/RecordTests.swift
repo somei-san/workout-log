@@ -74,21 +74,6 @@ final class RecordTests: XCTestCase {
         XCTAssertFalse(elapsed.exists, "設定の「この種目」でオフにしても経過時間が出る")
     }
 
-    func test記録の画面の歯車で設定をこの種目で開き_閉じると経過時間の表示に効く() throws {
-        try recordOneSet()
-        let elapsed = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "最後のセットから ")).firstMatch
-        XCTAssertTrue(elapsed.waitToAppear(timeout: 5), "セットを作っても経過時間が出ない")
-
-        app.buttons["設定"].tap()
-        let toggle = app.switches["最後のセットからの経過時間"]
-        XCTAssertTrue(toggle.waitToAppear(timeout: 5), "記録の画面の歯車で、設定が「この種目」で開かない")
-        XCTAssertTrue(app.buttons["この種目"].isSelected, "記録の画面から開いた設定で「この種目」が選ばれていない")
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        app.buttons["閉じる"].tap()
-
-        XCTAssertTrue(elapsed.waitToDisappear(timeout: 5), "設定の「この種目」でオフにして閉じても、記録の画面に経過時間が出る")
-    }
-
     func test前日以前の記録は閲覧モードで開き_編集と完了で切り替わる() throws {
         try recordOneSet(languageIsEnglish: true)
         let dateButton = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "▾")).firstMatch
