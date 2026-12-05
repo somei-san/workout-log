@@ -768,6 +768,7 @@ private struct DateTimeSheet: View {
                         onDone(date)
                         dismiss()
                     }
+                    .noButtonShapeUnderline(emphasized: true)
                 }
             }
         }
