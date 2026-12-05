@@ -18,6 +18,9 @@ struct QuietTextButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            // 自前のスタイルにすると、ツールバーが文字の幅をつかめずに丸い枠に押し込み、
+            // 実機で「キャンセル」が「キ…」と切れた。文字の幅のまま出させる
+            .fixedSize()
             .fontWeight(emphasized ? .semibold : nil)
             .foregroundStyle(foreground)
             // 押している間は、普段のボタンと同じく薄くする
