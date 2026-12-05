@@ -10,7 +10,7 @@ struct HistoryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var exercise: Exercise?
     @State private var summaries: [RecordSummary] = []
-    @State private var isEditingExercise = false
+    @State private var isShowingSettings = false
     @AppStorage(SettingsKey.historyColumns) private var columnsRaw = HistoryColumn.initialRaw
     /// 削除の確認を出している 1 回の記録
     @State private var deleting: RecordSummary?
@@ -75,13 +75,11 @@ struct HistoryView: View {
                 Button("新しい記録", systemImage: "plus") {
                     path.append(.newRecord(exerciseId: exerciseId, token: UUID()))
                 }
-                Button("種目の設定", systemImage: "gearshape") { isEditingExercise = true }
+                Button("設定", systemImage: "gearshape") { isShowingSettings = true }
             }
         }
-        .sheet(isPresented: $isEditingExercise) {
-            if let exercise {
-                ExerciseFormView(exercise: exercise)
-            }
+        .sheet(isPresented: $isShowingSettings) {
+            SettingsSheet(exercise: exercise)
         }
         .confirmationDialog(deleteTitle, isPresented: isConfirmingDelete, titleVisibility: .visible, presenting: deleting) { summary in
             Button("記録を削除", role: .destructive) { delete(summary.record) }
