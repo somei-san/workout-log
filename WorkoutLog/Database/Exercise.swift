@@ -18,7 +18,7 @@ enum Part: String, Codable, CaseIterable, Sendable {
 }
 
 /// 種目
-struct Exercise: Codable, Identifiable, Sendable, FetchableRecord, MutablePersistableRecord {
+struct Exercise: Codable, Equatable, Identifiable, Sendable, FetchableRecord, MutablePersistableRecord {
     var id: Int64?
     var name: String
     var part: Part
