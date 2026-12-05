@@ -218,7 +218,7 @@ struct RecordView: View {
                     }
                     // `.tint(.accentColor)` は、画面全体ではなくツールバーのボタンそれぞれに付ける。画面全体に付けると、過去の記録の「編集」のボタンまで `.accentColor` になるため
                     .tint(.accentColor)
-                    .noButtonShapeUnderline(tinted: true, showsArea: true)
+                    .noButtonShapeUnderline(tinted: true)
                 }
             }
         }
@@ -562,7 +562,7 @@ struct RecordView: View {
             }
         }
         .tint(.accentColor)
-        .noButtonShapeUnderline(tinted: true, showsArea: true)
+        .noButtonShapeUnderline(tinted: true)
         .disabled(value == nil)
     }
 
