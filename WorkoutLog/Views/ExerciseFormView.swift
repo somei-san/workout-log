@@ -19,10 +19,7 @@ struct ExerciseFormView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("キャンセル", systemImage: "xmark") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    ConfirmToolbarButton("追加", action: save)
-                        .disabled(trimmedName.isEmpty)
-                }
+                ConfirmToolbarItem("追加", isDisabled: trimmedName.isEmpty, action: save)
             }
         }
     }

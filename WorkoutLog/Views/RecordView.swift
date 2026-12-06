@@ -762,11 +762,9 @@ private struct DateTimeSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("キャンセル", systemImage: "xmark") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    ConfirmToolbarButton("完了") {
-                        onDone(date)
-                        dismiss()
-                    }
+                ConfirmToolbarItem("完了") {
+                    onDone(date)
+                    dismiss()
                 }
             }
         }
