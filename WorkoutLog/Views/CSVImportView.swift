@@ -161,7 +161,8 @@ private struct CSVImportConfirmView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("キャンセル", systemImage: "xmark") { dismiss() }
+                    Button("キャンセル") { dismiss() }
+                        .noButtonShapeUnderline()
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("読み込む", action: onImport)
