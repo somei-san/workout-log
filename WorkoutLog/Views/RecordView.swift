@@ -563,7 +563,8 @@ struct RecordView: View {
                         Text(value).monospacedDigit()
                         Text(unit).font(.caption)
                     }
-                    .foregroundStyle(.secondary)
+                    // `.secondary` だとボタンの中ではアクセントの色を薄くした色になるので、灰色を直接指定する
+                    .foregroundStyle(Color(uiColor: .secondaryLabel))
                     .accessibilityElement(children: .combine)
                 }
             }
