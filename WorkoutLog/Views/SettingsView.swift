@@ -48,10 +48,8 @@ struct SettingsSheet: View {
             .navigationTitle("設定")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    // 設定は変えたときにすぐ保存するので、閉じるのは「保存して閉じる」の✓
-                    ConfirmToolbarButton("閉じる") { dismiss() }
-                }
+                // 設定は変えたときにすぐ保存するので、閉じるのは「保存して閉じる」の✓
+                ConfirmToolbarItem("閉じる") { dismiss() }
             }
         }
         // 閉じるのは右上の✓だけにする。下へ払って閉じると、閉じたのか保存したのかが分かりにくいため
