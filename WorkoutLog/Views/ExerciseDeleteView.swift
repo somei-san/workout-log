@@ -48,8 +48,7 @@ struct ExerciseDeleteView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("キャンセル") { dismiss() }
-                        .noButtonShapeUnderline()
+                    Button("キャンセル", systemImage: "xmark") { dismiss() }
                 }
             }
         }
