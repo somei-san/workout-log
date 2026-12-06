@@ -54,6 +54,8 @@ struct SettingsSheet: View {
                 }
             }
         }
+        // 閉じるのは右上の✓だけにする。下へ払って閉じると、閉じたのか保存したのかが分かりにくいため
+        .interactiveDismissDisabled()
         .onChange(of: exercise) { _, exercise in
             if let exercise { save(exercise) }
         }
