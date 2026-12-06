@@ -201,9 +201,9 @@ struct RecordView: View {
                 if let barFocus, model.isEditing {
                     switch barFocus {
                     case .weight:
-                        copyAboveButton(rowAbove?.weightValue.map(Format.weight), action: copyWeightAbove)
+                        copyAboveButton(rowAbove?.weightValue.map(Format.weight), unit: "kg", action: copyWeightAbove)
                     case .reps:
-                        copyAboveButton(rowAbove?.repsValue.map(String.init), action: copyRepsAbove)
+                        copyAboveButton(rowAbove?.repsValue.map(String.init), unit: "回", action: copyRepsAbove)
                     case .intensity:
                         EmptyView()
                     }
@@ -548,16 +548,21 @@ struct RecordView: View {
             .background { Color.clear.contentShape(.rect).onTapGesture { focus = field } }
     }
 
-    /// 1 つ上の行の値を写すボタン。アイコンの横に写す値を出し、写す値が無ければ押せなくする。押す前に、何が入るか分かるようにするため。
+    /// 1 つ上の行の値を写すボタン。アイコンの横に写す値と単位を出し、写す値が無ければ押せなくする。押す前に、何が入るか分かるようにするため。
+    /// 単位は、数字が大きく見えすぎないよう、行の単位と同じ小ささで薄くする。
     /// アイコンは、いちばん下のセットを写す複製のボタンからプラスを外した形にする
-    private func copyAboveButton(_ value: String?, action: @escaping () -> Void) -> some View {
+    private func copyAboveButton(_ value: String?, unit: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             // アイコンと値は Label ではなく横に並べる。キーボードのツールバーは、Label を渡すとアイコンしか出さない
             HStack(spacing: 6) {
                 Image(systemName: "square.on.square")
                     .accessibilityLabel("前回と同じ")
                 if let value {
-                    Text(value).monospacedDigit()
+                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                        Text(value).monospacedDigit()
+                        Text(unit).font(.caption).opacity(0.55)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
