@@ -66,6 +66,23 @@ struct HomeOrderTests {
         #expect(names(.frequency4wAsc, cards) == ["スクワット", "アームカール"])
     }
 
+    @Test func 同じ日にした種目はどの並べ方でも最後の記録の新しい順() throws {
+        // 名前の順とは逆になるようにする。どれも 2 日前で、頻度も同じ
+        let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+        let cards = try database.writer.write { db in
+            for (name, time) in [("アームカール", "2026-10-15T01:00:00Z"), ("スクワット", "2026-10-15T03:00:00Z"), ("ベンチプレス", "2026-10-15T02:00:00Z")] {
+                var exercise = Exercise(name: name, part: .chest)
+                try exercise.insert(db)
+                var record = WorkoutRecord(exerciseId: exercise.id!, performedAt: try Date(time, strategy: .iso8601), timeZone: tokyo)
+                try record.insert(db)
+            }
+            return try ExerciseCard.fetchAll(db, today: today)
+        }
+        for rule in SortRule.allCases {
+            #expect(names(rule, cards) == ["スクワット", "ベンチプレス", "アームカール"], "\(rule)")
+        }
+    }
+
     @Test func 部位を並べ替える前は胸_肩_背中_腕_腹_足_その他の順() {
         let order = PartOrder.decode("")
         #expect(order.map(\.label) == ["胸", "肩", "背中", "腕", "腹", "足", "その他"])
