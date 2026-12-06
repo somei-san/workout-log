@@ -549,7 +549,8 @@ struct RecordView: View {
     }
 
     /// 1 つ上の行の値を写すボタン。アイコンの横に写す値と単位を出し、写す値が無ければ押せなくする。押す前に、何が入るか分かるようにするため。
-    /// 単位は、数字が大きく見えすぎないよう、行の単位と同じ小ささで薄くする。
+    /// 数字と単位は、アクセントの色にせず灰色にする。数字が大きく見えすぎず、控えめにするため。アイコンはアクセントの色のままにし、押せるボタンだと分かるようにする。
+    /// 単位は、行の単位と同じ小ささにする。
     /// アイコンは、いちばん下のセットを写す複製のボタンからプラスを外した形にする
     private func copyAboveButton(_ value: String?, unit: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -560,8 +561,9 @@ struct RecordView: View {
                 if let value {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(value).monospacedDigit()
-                        Text(unit).font(.caption).opacity(0.55)
+                        Text(unit).font(.caption)
                     }
+                    .foregroundStyle(.secondary)
                     .accessibilityElement(children: .combine)
                 }
             }
