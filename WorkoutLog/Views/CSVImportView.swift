@@ -164,8 +164,7 @@ private struct CSVImportConfirmView: View {
                     Button("キャンセル", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("読み込む", action: onImport)
-                        .noButtonShapeUnderline(emphasized: true)
+                    ConfirmToolbarButton("読み込む", action: onImport)
                         .disabled(plan.records.isEmpty)
                 }
             }

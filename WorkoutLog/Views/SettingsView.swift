@@ -49,8 +49,8 @@ struct SettingsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("閉じる") { dismiss() }
-                        .noButtonShapeUnderline(emphasized: true)
+                    // 設定は変えたときにすぐ保存するので、閉じるのは「保存して閉じる」の✓
+                    ConfirmToolbarButton("閉じる") { dismiss() }
                 }
             }
         }

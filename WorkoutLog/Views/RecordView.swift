@@ -763,11 +763,10 @@ private struct DateTimeSheet: View {
                     Button("キャンセル", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完了") {
+                    ConfirmToolbarButton("完了") {
                         onDone(date)
                         dismiss()
                     }
-                    .noButtonShapeUnderline(emphasized: true)
                 }
             }
         }

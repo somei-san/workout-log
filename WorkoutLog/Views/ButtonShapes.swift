@@ -50,3 +50,25 @@ extension View {
         modifier(NoButtonShapeUnderline(tinted: tinted, emphasized: emphasized))
     }
 }
+
+/// シートの右上の「保存して閉じる」ボタン。左上の×（保存せずに閉じる）と見た目で分けるため、アクセントの色の✓にする。
+/// 名前（読み上げと UI テストで使う）は「追加」「完了」など、今までの文字のまま渡す
+struct ConfirmToolbarButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    init(_ title: LocalizedStringKey, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            // .confirm の役割を付けると、OS がアクセントの色で塗った丸い✓にする
+            Button(title, systemImage: "checkmark", role: .confirm, action: action)
+        } else {
+            Button(title, action: action)
+                .noButtonShapeUnderline(emphasized: true)
+        }
+    }
+}
