@@ -49,11 +49,13 @@ struct SettingsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("閉じる") { dismiss() }
-                        .noButtonShapeUnderline(emphasized: true)
+                    // 設定は変えたときにすぐ保存するので、閉じるのは「保存して閉じる」の✓
+                    ConfirmToolbarButton("閉じる") { dismiss() }
                 }
             }
         }
+        // 閉じるのは右上の✓だけにする。下へ払って閉じると、閉じたのか保存したのかが分かりにくいため
+        .interactiveDismissDisabled()
         .onChange(of: exercise) { _, exercise in
             if let exercise { save(exercise) }
         }
