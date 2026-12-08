@@ -26,6 +26,22 @@ struct AppDatabaseTests {
         #expect(exercise?.showsElapsed == true)
     }
 
+    @Test func カードの大きさを持つ前の種目は_アプリ全体の大きさに合わせる() throws {
+        let queue = try DatabaseQueue()
+        try AppDatabase.migrator.migrate(queue, upTo: "v2")
+        try queue.write { db in
+            try db.execute(sql: "INSERT INTO exercise (name, part) VALUES ('ベンチプレス', 'chest')")
+        }
+
+        let migrated = try AppDatabase(queue)
+        var exercise = try #require(try migrated.reader.read { db in try Exercise.fetchOne(db) })
+        #expect(exercise.cardSize == nil)
+
+        exercise.cardSize = .large
+        try migrated.writer.write { db in try exercise.update(db) }
+        #expect(try migrated.reader.read { db in try Exercise.fetchOne(db) }?.cardSize == .large)
+    }
+
     @Test func 種目を消すと記録とセットも消える() throws {
         try database.writer.write { db in
             var exercise = Exercise(name: "デッドリフト", part: .back)

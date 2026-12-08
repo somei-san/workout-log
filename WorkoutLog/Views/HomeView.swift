@@ -32,12 +32,22 @@ struct HomeView: View {
     @State private var showsHidden = false
     @State private var editing: Exercise?
     @State private var deleting: Exercise?
+    @AppStorage(SettingsKey.cardSize) private var cardSize = CardSize.initial
+    @AppStorage(SettingsKey.showsSearch) private var showsSearch = ShowsSearch.initial
+    /// 検索欄に打った文字。空ならすべての種目を出す
+    @State private var query = ""
+    /// 種目ごとの、検索で比べる先（名前と読み）。打つたびに読みを作り直さないよう、種目を読んだときに作る
+    @State private var searchKeys: [Int64: [String]] = [:]
 
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack {
-                    let visible = rule.sorted(cards.filter { !$0.exercise.isHidden }, today: today)
+                    if showsSearch && !cards.isEmpty {
+                        searchField
+                    }
+                    let found = cards.filter(matchesQuery)
+                    let visible = rule.sorted(found.filter { !$0.exercise.isHidden }, today: today)
                     switch mode {
                     case .all:
                         grid(visible)
@@ -48,7 +58,13 @@ struct HomeView: View {
                             partSection(parts[i], groups[parts[i]]!, index: i, parts: parts, groups: groups)
                         }
                     }
-                    let hidden = rule.sorted(cards.filter(\.exercise.isHidden), today: today)
+                    if found.isEmpty && !cards.isEmpty {
+                        Text("見つかりません")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 24)
+                    }
+                    let hidden = rule.sorted(found.filter(\.exercise.isHidden), today: today)
                     if !hidden.isEmpty {
                         DisclosureGroup("非表示の種目(\(hidden.count))", isExpanded: $showsHidden) {
                             grid(hidden)
@@ -62,6 +78,8 @@ struct HomeView: View {
                 // 視差効果を減らす設定では、カードをすべらせずに、一覧ごと薄く消して出し直す
                 .id(reduceMotion ? "\(mode)-\(rule)" : "cards")
             }
+            // 一覧を動かしたら、検索のキーボードを閉じて一覧を広く見せる
+            .scrollDismissesKeyboard(.immediately)
             // 並べ替えの間は、種目のグリッドを隠し、部位の帯だけを上に並べる。
             // グリッドは消さずに透明にする。消すと、ドラッグを受けている部位の名前も消え、ドラッグが途切れるため
             .opacity(reorder == nil ? 1 : 0)
@@ -133,6 +151,10 @@ struct HomeView: View {
                 ExerciseDeleteView(exercise: exercise)
             }
         }
+        // 検索欄を消したら、打っていた文字も消して、すべての種目を出す
+        .onChange(of: showsSearch) {
+            if !showsSearch { query = "" }
+        }
         .onChange(of: scenePhase) {
             if scenePhase == .active { today = .today() }
         }
@@ -146,6 +168,8 @@ struct HomeView: View {
                 // 種目を足したり、消したり、非表示にしたりしたときは、カードを薄く出し入れして、周りのカードをすべらせて詰める
                 var isFirst = true
                 for try await value in observation.values(in: database.reader) {
+                    searchKeys = Dictionary(value.compactMap { card in card.id.map { ($0, ExerciseSearch.keys(for: card.exercise.name)) } },
+                                            uniquingKeysWith: { first, _ in first })
                     Motion.update(animated: !isFirst, reduceMotion: reduceMotion) { cards = value }
                     isFirst = false
                 }
@@ -153,6 +177,39 @@ struct HomeView: View {
                 print("ホームの種目を読めない: \(error)")
             }
         }
+    }
+
+    /// 一覧の上の検索欄。地は薄い灰色にして、カードと同じくらい控えめにする
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField("種目を検索", text: $query)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .accessibilityIdentifier("home.search")
+            if !query.isEmpty {
+                Button("検索を消す", systemImage: "xmark.circle.fill") { query = "" }
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 10))
+        .padding(.horizontal, 8)
+        .padding(.bottom, 2)
+    }
+
+    private func matchesQuery(_ card: ExerciseCard) -> Bool {
+        guard showsSearch, !query.isEmpty else { return true }
+        guard let id = card.id, let keys = searchKeys[id] else {
+            return ExerciseSearch.matches(query, name: card.exercise.name)
+        }
+        return ExerciseSearch.matches(query, keys: keys)
     }
 
     private var modePicker: some View {
@@ -226,10 +283,11 @@ struct HomeView: View {
     }
 
     private func grid(_ cards: [ExerciseCard]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
+        CardGrid(spacing: 6) {
             ForEach(cards) { card in
+                let size = card.exercise.cardSize ?? cardSize
                 NavigationLink(value: Route.history(exerciseId: card.exercise.id!)) {
-                    ExerciseCardView(card: card, today: today)
+                    ExerciseCardView(card: card, today: today, size: size)
                 }
                 // 「すべて」と「部位」では別のグリッドに並ぶので、同じ種目のカードを結び付けて、前の位置から動かす
                 .matchedGeometryEffect(id: card.exercise.id, in: cardSpace, isOn: !reduceMotion)
@@ -246,6 +304,7 @@ struct HomeView: View {
                         Button("削除", systemImage: "trash", role: .destructive) { deleting = exercise }
                     }
                 }
+                .layoutValue(key: CardUnits.self, value: size.units)
             }
         }
         .padding(.horizontal, 8)
@@ -266,29 +325,41 @@ struct HomeView: View {
     private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
 }
 
+/// 種目のカード。大はアイコンと字を大きくし、小は字を小さくして経過日数を省き、名前だけを出す
 private struct ExerciseCardView: View {
     let card: ExerciseCard
     let today: LocalDay
+    let size: CardSize
 
     var body: some View {
-        HStack(spacing: 6) {
-            PartIcon(part: card.exercise.part)
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: size == .large ? 10 : size == .small ? 4 : 6) {
+            PartIcon(part: card.exercise.part, size: size == .large ? 36 : size == .small ? 16 : 22)
+            VStack(alignment: .leading, spacing: size == .large ? 3 : 2) {
                 Text(card.exercise.name)
-                    .font(.subheadline.bold())
+                    .font(nameFont)
                     .lineLimit(2)
-                Text(subtitle)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                if size != .small {
+                    Text(subtitle)
+                        .font(size == .large ? .footnote : .caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
         }
-        .padding(6)
+        .padding(size == .large ? 10 : size == .small ? 5 : 6)
         // グリッドは行の高さを一番高いカードに合わせるだけなので、背景を行の高さまで伸ばす
-        .frame(minHeight: 48, maxHeight: .infinity)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 6))
+        .frame(minHeight: size == .large ? 68 : size == .small ? 40 : 48, maxHeight: .infinity)
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: size == .large ? 8 : 6))
         .contentShape(.rect)
+    }
+
+    private var nameFont: Font {
+        switch size {
+        case .large: .body.bold()
+        case .medium: .subheadline.bold()
+        case .small: .caption
+        }
     }
 
     private var subtitle: String {
@@ -306,5 +377,51 @@ private extension View {
         } else {
             self
         }
+    }
+}
+
+/// カード 1 枚の幅（1 行を 12 に分けたうちのいくつか）
+private struct CardUnits: LayoutValueKey {
+    static let defaultValue = CardSize.initial.units
+}
+
+/// 大きさの違うカードを並べるグリッド。1 行に収まるだけ左から詰め、行の高さは一番高いカードに揃える
+private struct CardGrid: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 0
+        let heights = rowHeights(width: width, subviews: subviews)
+        return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(heights.count - 1, 0)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = CardRows.pack(subviews.map { $0[CardUnits.self] })
+        let heights = rowHeights(width: bounds.width, subviews: subviews)
+        var y = bounds.minY
+        for (row, height) in zip(rows, heights) {
+            var x = bounds.minX
+            for i in row {
+                let width = cardWidth(subviews[i][CardUnits.self], in: bounds.width)
+                subviews[i].place(at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: ProposedViewSize(width: width, height: height))
+                x += width + spacing
+            }
+            y += height + spacing
+        }
+    }
+
+    private func rowHeights(width: CGFloat, subviews: Subviews) -> [CGFloat] {
+        CardRows.pack(subviews.map { $0[CardUnits.self] }).map { row in
+            row.map { i in
+                subviews[i].sizeThatFits(ProposedViewSize(width: cardWidth(subviews[i][CardUnits.self], in: width), height: nil)).height
+            }.max() ?? 0
+        }
+    }
+
+    /// units 分のカードの幅。12 に分けた 1 つ分の幅の units 倍に、間の隙間を足す。どの大きさでも 1 行の右端がそろう
+    private func cardWidth(_ units: Int, in width: CGFloat) -> CGFloat {
+        let total = CGFloat(CardRows.units)
+        let unit = (width - spacing * (total - 1)) / total
+        return unit * CGFloat(units) + spacing * CGFloat(units - 1)
     }
 }

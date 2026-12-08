@@ -53,6 +53,12 @@ struct AppDatabase: Sendable {
                 t.add(column: "showsElapsed", .boolean).notNull().defaults(to: true)
             }
         }
+        migrator.registerMigration("v3") { db in
+            // 前からある種目は、アプリ全体の大きさに合わせる
+            try db.alter(table: "exercise") { t in
+                t.add(column: "cardSize", .text)
+            }
+        }
         return migrator
     }
 }

@@ -27,6 +27,8 @@ struct Exercise: Codable, Equatable, Identifiable, Sendable, FetchableRecord, Mu
     var initialRowCount = 0
     /// 種目の記録で、最後のセットからの経過時間を出すか。設定の「最後のセットからの経過時間」と両方がオンのときだけ出す
     var showsElapsed = true
+    /// ホームのカードの大きさ。nil は、アプリ全体の設定の大きさに合わせる
+    var cardSize: CardSize?
 
     mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
