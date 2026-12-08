@@ -15,7 +15,7 @@
 
 | テーブル | 列 | 備考 |
 |---|---|---|
-| `exercise`(種目) | `id`, `name`, `part`, `isHidden`, `initialRowCount`, `showsElapsed` | `initialRowCount` は最初に並べるセット数(0〜10)、`showsElapsed` は記録の画面に最後のセットからの経過時間を出すか |
+| `exercise`(種目) | `id`, `name`, `part`, `isHidden`, `initialRowCount`, `showsElapsed`, `cardSize` | `initialRowCount` は最初に並べるセット数(0〜10)、`showsElapsed` は記録の画面に最後のセットからの経過時間を出すか、`cardSize` はホームのカードの大きさ(`large`・`medium`・`small`、空ならアプリ全体の設定に合わせる) |
 | `record`(1 回の記録) | `id`, `exerciseId`, `performedAt`, `utcOffset`, `memo` | `performedAt` は UTC の日付と時刻、`utcOffset` は記録した場所の UTC との時差(分) |
 | `workoutSet`(セット) | `id`, `recordId`, `position`, `weight`, `reps`, `rpe`, `rir`, `createdAt` | `position` は記録の中の順番、`createdAt` は重さと回数がそろってセットになった時刻(空のこともある) |
 

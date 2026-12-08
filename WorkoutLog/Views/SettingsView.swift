@@ -79,6 +79,8 @@ struct AppSettingsForm: View {
     @AppStorage(SettingsKey.historyColumns) private var columnsRaw = HistoryColumn.initialRaw
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.initial
     @AppStorage(SettingsKey.showsElapsed) private var showsElapsed = ShowsElapsed.initial
+    @AppStorage(SettingsKey.cardSize) private var cardSize = CardSize.initial
+    @AppStorage(SettingsKey.showsSearch) private var showsSearch = ShowsSearch.initial
     @State private var document: CSVDocument?
     @State private var isExporting = false
 
@@ -106,6 +108,14 @@ struct AppSettingsForm: View {
                     }
                     .accessibilityAddTraits(appearance == item ? .isSelected : [])
                 }
+            }
+            Section("種目一覧") {
+                Picker("カードの大きさ", selection: $cardSize) {
+                    ForEach(CardSize.allCases, id: \.self) { size in
+                        Text(size.label).tag(size)
+                    }
+                }
+                Toggle("検索欄", isOn: $showsSearch)
             }
             Section("記録の入力欄") {
                 Picker("強度", selection: $intensity) {

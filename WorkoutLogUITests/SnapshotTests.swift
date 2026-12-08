@@ -146,6 +146,20 @@ class SnapshotTests: XCTestCase {
         snapshot("1-by-part")
     }
 
+    /// カードの大きさの大と小。大きさは保存した設定として起動引数で渡す（中は testHome で撮る）
+    func testHomeCardSizes() {
+        let exercises = [("ブルガリアンスクワット", "leg"), ("ベンチプレス", "chest"), ("懸垂", "back"),
+                         ("サイドレイズ", "shoulder"), ("アームカール", "arm")]
+        launch(["-home.cardSize", "large"], exercises: exercises)
+        XCTAssertTrue(app.card("ベンチプレス").waitToAppear(timeout: 5), "種目のカードが出ない")
+        snapshot("1-large")
+
+        app.terminate()
+        launch(["-home.cardSize", "small"], exercises: exercises)
+        XCTAssertTrue(app.card("ベンチプレス").waitToAppear(timeout: 5), "種目のカードが出ない")
+        snapshot("2-small")
+    }
+
     /// 種目を足す画面と設定の画面を、1 回の起動で続けて撮る。種目を足す画面はキャンセルで閉じ、データベースを空のまま設定に移る。
     /// 画面を順に進めるので、途中で XCTFail で返るか throw すると、後の画面は撮らない
     func testExerciseFormAndSettings() {

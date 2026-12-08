@@ -7,6 +7,15 @@ enum SettingsKey {
     static let appearance = "appearance"
     static let partOrder = "partOrder"
     static let showsElapsed = "showsElapsed"
+    /// ホームの種目のカードの大きさ（CardSize）。種目ごとの設定で変えていない種目に効く
+    static let cardSize = "home.cardSize"
+    /// ホームの上に検索欄を出すか
+    static let showsSearch = "home.showsSearch"
+}
+
+/// ホームの検索欄を出すかの初期値
+enum ShowsSearch {
+    static let initial = true
 }
 
 /// 記録の画面に最後のセットからの経過時間を出すかの初期値

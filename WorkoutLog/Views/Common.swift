@@ -13,6 +13,7 @@ extension Part {
 /// 画像は scripts/make-icons.swift で描いて書き出している
 struct PartIcon: View {
     let part: Part
+    var size: CGFloat = 22
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -26,7 +27,7 @@ struct PartIcon: View {
             layer("base").foregroundStyle(part.color.opacity(dark ? 0.35 : 0.20))
             layer("target").foregroundStyle(part.color)
         }
-        .frame(width: 22, height: 22)
+        .frame(width: size, height: size)
         .accessibilityElement()
         .accessibilityLabel(part.label)
     }
