@@ -59,8 +59,9 @@ final class HomeScrollTests: XCTestCase {
         XCTAssertTrue(card.waitToAppear(timeout: 5))
         // いちばん下までスクロールして、最後のカードの右と下の空いたところ
         let last = app.card("種目121")
-        for _ in 0..<30 where !last.exists { app.swipeUp(velocity: .fast) }
-        XCTAssertTrue(last.waitToAppear(timeout: 3), "いちばん下までスクロールできない")
+        // カードは画面の外でも要素としてあるので、画面に入るまでスクロールする
+        for _ in 0..<30 where !(last.exists && app.frame.contains(last.frame)) { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(last.exists && app.frame.contains(last.frame), "いちばん下までスクロールできない")
         app.swipeUp(velocity: .fast)
         let besideLast = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: app.frame.width * 0.85, dy: last.frame.midY))
