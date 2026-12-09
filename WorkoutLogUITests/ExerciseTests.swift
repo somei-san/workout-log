@@ -31,7 +31,8 @@ final class ExerciseTests: XCTestCase {
         let delete = app.buttons["この種目を削除する"]
         XCTAssertTrue(delete.waitToAppear(timeout: 5))
         XCTAssertFalse(delete.isEnabled)
-        let field = app.textFields.firstMatch
+        // シートの下のホームの検索欄も入力欄として見えるので、それを除く
+        let field = app.textFields.matching(NSPredicate(format: "identifier != %@", "home.search")).firstMatch
         app.type("削", into: field)
         XCTAssertFalse(delete.isEnabled, "「削除」と入力し終える前に押せる")
         field.typeText("除")
