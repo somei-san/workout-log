@@ -58,7 +58,8 @@ final class HomeScrollTests: XCTestCase {
         let card = app.card("種目1")
         XCTAssertTrue(card.waitToAppear(timeout: 5))
         // いちばん下までスクロールして、最後のカードの右と下の空いたところ
-        let last = app.card("種目121")
+        // 未実施の種目は名前の文字列の順に並ぶので、最後は「種目121」ではなく「種目99」
+        let last = app.card("種目99")
         // カードは画面の外でも要素としてあるので、画面に入るまでスクロールする
         for _ in 0..<30 where !(last.exists && app.frame.contains(last.frame)) { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(last.exists && app.frame.contains(last.frame), "いちばん下までスクロールできない")

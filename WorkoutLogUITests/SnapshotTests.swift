@@ -192,6 +192,14 @@ class SnapshotTests: XCTestCase {
         for _ in 0..<3 where !csvImport.isHittable {
             app.swipeUp()
         }
+        // CI では、移った先の画面の行が押された色のまま写ることがあった。送った勢いで一覧が動いている間に
+        // 押したためとみて、「データを読み込む」の位置が止まるまで待ってから押す
+        var frame = csvImport.frame
+        for _ in 0..<10 {
+            usleep(300_000)
+            if csvImport.frame == frame { break }
+            frame = csvImport.frame
+        }
         csvImport.tap()
         XCTAssertTrue(app.navigationBars["CSV の読み込み"].waitToAppear(timeout: 5), "CSV の読み込みの画面に移らない")
         snapshot("4-csv-import")
