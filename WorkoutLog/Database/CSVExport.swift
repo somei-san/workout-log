@@ -3,7 +3,8 @@ import GRDB
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// すべてのセットを、1 セット 1 行の CSV にする
+/// すべてのセットを、1 セット 1 行の CSV にする。
+/// セットの無いメモだけの記録は、セットから RIR までを空にした 1 行にする。メモが書き出しから抜け落ちないようにするため
 enum CSVExport {
     static let header = ["種目", "部位", "日付", "時刻", "セット", "重さ(kg)", "回数", "RPE", "RIR", "メモ"]
 
@@ -15,7 +16,14 @@ enum CSVExport {
         for record in records {
             guard let exercise = exercises[record.exerciseId] else { continue }
             let (date, time) = dateAndTime(record)
-            for (i, set) in (setsByRecord[record.id!] ?? []).enumerated() {
+            let sets = setsByRecord[record.id!] ?? []
+            if sets.isEmpty {
+                // 中身の無い記録は書き出さない。メモだけの記録はメモを残す
+                guard !record.memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+                lines.append([exercise.name, exercise.part.label, date, time, "", "", "", "", "", record.memo])
+                continue
+            }
+            for (i, set) in sets.enumerated() {
                 lines.append([
                     exercise.name, exercise.part.label, date, time, "\(i + 1)",
                     Format.weight(set.weight), "\(set.reps)",

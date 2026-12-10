@@ -98,7 +98,7 @@ enum CSVImport {
             let header = CSVExport.header.joined(separator: ",")
             return .failure(Failure(problems: [Problem(line: first.line, message: "列の見出しを「\(header)」にします")] + problems))
         }
-        var rows: [(line: Int, record: ImportRecord, setNumber: Int)] = []
+        var rows: [(line: Int, record: ImportRecord, setNumber: Int?)] = []
         for line in parsed.lines.dropFirst() {
             switch row(line.fields) {
             case .success(let (record, setNumber)): rows.append((line.line, record, setNumber))
@@ -112,7 +112,7 @@ enum CSVImport {
         // 同じ「種目・部位・日付・時刻」の行を、出てきた順に 1 回の記録にまとめる
         struct Key: Hashable { var exercise: String; var part: Part; var at: LocalTime }
         var order: [Key] = []
-        var groups: [Key: [(line: Int, record: ImportRecord, setNumber: Int)]] = [:]
+        var groups: [Key: [(line: Int, record: ImportRecord, setNumber: Int?)]] = [:]
         for row in rows {
             let key = Key(exercise: row.record.exercise, part: row.record.part, at: row.record.at)
             if groups[key] == nil { order.append(key) }
@@ -123,10 +123,11 @@ enum CSVImport {
             let group = groups[key]!
             var seen: [Int: Int] = [:]
             for row in group {
-                if let line = seen[row.setNumber] {
-                    problems.append(Problem(line: row.line, message: "\(line) 行目と同じ記録で、セットが同じ \(row.setNumber) です"))
+                guard let setNumber = row.setNumber else { continue }
+                if let line = seen[setNumber] {
+                    problems.append(Problem(line: row.line, message: "\(line) 行目と同じ記録で、セットが同じ \(setNumber) です"))
                 }
-                seen[row.setNumber] = seen[row.setNumber] ?? row.line
+                seen[setNumber] = seen[setNumber] ?? row.line
             }
             // メモは 1 行だけに書いてもよい。空でない行どうしでメモが違うときは、どれを使うか決められない
             let memos = group.filter { !$0.record.memo.isEmpty }
@@ -135,15 +136,17 @@ enum CSVImport {
             }
             var record = group[0].record
             record.memo = memos.first?.record.memo ?? ""
-            record.sets = group.sorted { $0.setNumber < $1.setNumber }.flatMap(\.record.sets)
+            record.sets = group.sorted { ($0.setNumber ?? 0) < ($1.setNumber ?? 0) }.flatMap(\.record.sets)
             records.append(record)
         }
         return problems.isEmpty ? .success(records) : .failure(Failure(problems: problems))
     }
 
     /// 1 行を読む。セットを 1 つ持つ記録と、セットの列の値を返す。
+    /// セットから RIR までが空でメモがある行は、セットの無いメモだけの記録として読み、セットの列の値は nil を返す。
+    /// 書き出す CSV は、メモだけの記録をこの形の 1 行にするため。
     /// 値の範囲は、記録の画面がセットとして扱う範囲(RecordView.SetRow)に合わせる
-    private static func row(_ fields: [String]) -> Result<(ImportRecord, Int), Failure> {
+    private static func row(_ fields: [String]) -> Result<(ImportRecord, Int?), Failure> {
         guard fields.count == CSVExport.header.count else {
             return .failure(Failure(problems: [Problem(message: "列が \(CSVExport.header.count) 個ではなく \(fields.count) 個です")]))
         }
@@ -168,6 +171,12 @@ enum CSVImport {
         }
         if date == nil { problems.append("日付「\(value[2])」は読めません。2026/11/07 の形にします") }
         if time == nil { problems.append("時刻「\(value[3])」は読めません。19:30 の形にします") }
+        if value[4...8].allSatisfy(\.isEmpty), !fields[9].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            guard problems.isEmpty, let part, let at else {
+                return .failure(Failure(problems: problems.map { Problem(message: $0) }))
+            }
+            return .success((ImportRecord(exercise: name, part: part, at: at, memo: fields[9], sets: []), nil))
+        }
         let setNumber = integer(value[4]).flatMap { $0 >= 1 ? $0 : nil }
         if setNumber == nil { problems.append("セット「\(value[4])」は読めません。1 以上の整数にします") }
         let weight = decimal(value[5])
