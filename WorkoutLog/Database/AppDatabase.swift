@@ -54,7 +54,8 @@ struct AppDatabase: Sendable {
             }
         }
         migrator.registerMigration("v3") { db in
-            // 前からある種目は、アプリ全体の大きさに合わせる
+            // 種目ごとのカードの大きさ。種目ごとに選ぶのはやめた（#128）ので、今は読まない。
+            // 列を消すとテーブルを作り直すことになるので、残しておく
             try db.alter(table: "exercise") { t in
                 t.add(column: "cardSize", .text)
             }
