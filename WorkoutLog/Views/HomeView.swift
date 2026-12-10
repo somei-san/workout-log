@@ -303,7 +303,7 @@ struct HomeView: View {
                         Button("削除", systemImage: "trash", role: .destructive) { deleting = exercise }
                     }
                 }
-                .layoutValue(key: CardUnits.self, value: size.units)
+                .layoutValue(key: CardUnits.self, value: cardSize.units)
             }
         }
         .padding(.horizontal, 8)
