@@ -729,7 +729,7 @@ struct RecordView: View {
         return .easeInOut(duration: duration)
     }
 
-    /// 行を消す。最後のセットのときは記録ごと消えるので、消さずに確認を出す
+    /// 行を消す。最後のセットでメモも無いときは記録ごと消えるので、消さずに確認を出す
     private func deleteRow(_ rowId: UUID) {
         guard model.index(of: rowId) != nil else { return }
         focus = nil
