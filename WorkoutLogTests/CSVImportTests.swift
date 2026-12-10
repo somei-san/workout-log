@@ -41,6 +41,9 @@ struct CSVImportTests {
             try second.insert(db)
             var set = WorkoutSet(recordId: second.id!, position: 0, weight: 0, reps: 8, rir: 2)
             try set.insert(db)
+            // メモだけの記録
+            var memoOnly = WorkoutRecord(exerciseId: bench.id!, performedAt: try Date("2026-11-03T10:00:00Z", strategy: .iso8601), timeZone: tokyo, memo: "肩が痛いので休んだ")
+            try memoOnly.insert(db)
             return try CSVExport.make(db)
         }
 
@@ -113,6 +116,36 @@ struct CSVImportTests {
         #expect(result[0].sets.map(\.rpe) == [nil, 8.5])
         #expect(result[0].memo == "肩が重い")
         #expect(result[1].sets.map(\.rir) == [2])
+    }
+
+    @Test func メモだけの記録は_セットからRIRまでを空にした1行に書き出す() throws {
+        let exported = try database.writer.write { db in
+            var bench = Exercise(name: "ベンチプレス", part: .chest)
+            try bench.insert(db)
+            var memoOnly = WorkoutRecord(exerciseId: bench.id!, performedAt: try Date("2026-11-01T10:30:00Z", strategy: .iso8601), timeZone: tokyo, memo: "休んだ")
+            try memoOnly.insert(db)
+            // メモも無い記録は書き出さない
+            var empty = WorkoutRecord(exerciseId: bench.id!, performedAt: try Date("2026-11-02T10:30:00Z", strategy: .iso8601), timeZone: tokyo)
+            try empty.insert(db)
+            return try CSVExport.make(db)
+        }
+        #expect(exported == csv(["ベンチプレス,胸,2026/11/01,19:30,,,,,,休んだ"]))
+    }
+
+    @Test func セットからRIRまでが空でメモがある行は_メモだけの記録として読む() throws {
+        let result = try records(csv([
+            "ベンチプレス,胸,2026/11/01,19:30,,,,,,休んだ",
+            "懸垂,背中,2026/11/01,19:30,1,0,8,,,",
+            "懸垂,背中,2026/11/01,19:30,,,,,,軽め",
+        ]))
+        #expect(result.map(\.exercise) == ["ベンチプレス", "懸垂"])
+        #expect(result[0].sets.isEmpty)
+        #expect(result[0].memo == "休んだ")
+        #expect(result[1].sets.map(\.reps) == [8])
+        #expect(result[1].memo == "軽め")
+
+        // メモも空なら、これまでどおり読めない
+        #expect(!problems(csv(["ベンチプレス,胸,2026/11/01,19:30,,,,,,"])).isEmpty)
     }
 
     @Test func 読めない行をすべて行番号つきで返す() {
