@@ -14,7 +14,7 @@ final class RecordModel {
 
     enum DeleteOutcome: Equatable {
         case deleted
-        /// 最後のセットなので、消すと記録ごと消える。消さずに確認を出す
+        /// 最後のセットで、メモも無いので、消すと記録ごと消える。消さずに確認を出す
         case needsConfirmation
     }
 
@@ -275,6 +275,11 @@ final class RecordModel {
         rows[i].reps = String(saved.reps)
     }
 
+    /// メモが空か、空白だけか
+    private var memoIsBlank: Bool {
+        memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// メモを保存する。
     /// 新しい記録でセットがまだ無いときは、メモを書いた時点で、画面の上に出している日付と時刻で 1 回の記録を作る。
     /// 数値を入れずにメモだけ書いた記録が、画面を閉じると消えてしまわないようにするため。
@@ -282,7 +287,6 @@ final class RecordModel {
     func saveMemo() {
         guard let database, let exerciseId = exercise?.id else { return }
         let hasSets = rows.contains { $0.saved != nil }
-        let memoIsBlank = memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         do {
             if var record {
                 if !hasSets, memoIsBlank {
@@ -307,10 +311,11 @@ final class RecordModel {
         }
     }
 
-    /// 行を消す。最後のセットのときは記録ごと消えるので、消さずに needsConfirmation を返す
+    /// 行を消す。最後のセットでメモも無いときは記録ごと消えるので、消さずに needsConfirmation を返す。
+    /// メモがあれば、最後のセットを消しても記録はメモだけの記録として残す。書いたメモまで消えないようにするため
     func deleteRow(_ rowId: UUID) -> DeleteOutcome? {
         guard let database, let i = index(of: rowId) else { return nil }
-        if SetRow.deletesRecord(rows, at: i) {
+        if SetRow.deletesRecord(rows, at: i), memoIsBlank {
             return .needsConfirmation
         }
         var remaining = rows

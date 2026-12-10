@@ -127,6 +127,40 @@ struct RecordModelTests {
         #expect(try savedSets().isEmpty)
     }
 
+    @Test func メモがあれば_最後のセットを消しても確認を出さず_メモだけの記録として残る() async throws {
+        let exercise = try insertExercise()
+        let record = try insertRecord(exercise, at: Clock.now(), sets: [(60, 10)])
+        let model = RecordModel()
+        try await model.load(.existing(recordId: record.id!), database: database)
+        model.memo = "肩が痛くて 1 セットでやめた"
+        model.saveMemo()
+
+        #expect(model.deleteRow(model.rows[0].id) == .deleted)
+        #expect(try savedSets().isEmpty)
+        #expect(try recordCount() == 1)
+
+        // 閉じて開き直しても、メモが残っている
+        let reopened = RecordModel()
+        try await reopened.load(.existing(recordId: record.id!), database: database)
+        #expect(reopened.memo == "肩が痛くて 1 セットでやめた")
+
+        // その後メモを空に戻すと、中身の無い記録になるので消える
+        model.memo = ""
+        model.saveMemo()
+        #expect(try recordCount() == 0)
+    }
+
+    @Test func 空白だけのメモでは_最後のセットを消すときに確認を求める() async throws {
+        let exercise = try insertExercise()
+        let record = try insertRecord(exercise, at: Clock.now(), sets: [(60, 10)])
+        let model = RecordModel()
+        try await model.load(.existing(recordId: record.id!), database: database)
+        model.memo = " \n"
+
+        #expect(model.deleteRow(model.rows[0].id) == .needsConfirmation)
+        #expect(try savedSets().count == 1)
+    }
+
     @Test func 行を消すと残りのセットの順番を詰め直す() async throws {
         let exercise = try insertExercise()
         let record = try insertRecord(exercise, at: Clock.now(), sets: [(60, 10), (62.5, 8), (65, 6)])
