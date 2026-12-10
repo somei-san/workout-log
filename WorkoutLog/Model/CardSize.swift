@@ -1,6 +1,6 @@
 import Foundation
 
-/// ホームの種目のカードの大きさ。アプリ全体の設定で決め、種目ごとの設定で変えられる
+/// ホームの種目のカードの大きさ。アプリ全体の設定で決め、全種目に同じ大きさを使う
 enum CardSize: String, Codable, CaseIterable, Sendable {
     case large, medium, small
 

@@ -7,7 +7,7 @@ enum SettingsKey {
     static let appearance = "appearance"
     static let partOrder = "partOrder"
     static let showsElapsed = "showsElapsed"
-    /// ホームの種目のカードの大きさ（CardSize）。種目ごとの設定で変えていない種目に効く
+    /// ホームの種目のカードの大きさ（CardSize）。全種目に効く
     static let cardSize = "home.cardSize"
     /// ホームの上に検索欄を出すか
     static let showsSearch = "home.showsSearch"

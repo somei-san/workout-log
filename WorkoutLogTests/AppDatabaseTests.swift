@@ -26,20 +26,17 @@ struct AppDatabaseTests {
         #expect(exercise?.showsElapsed == true)
     }
 
-    @Test func カードの大きさを持つ前の種目は_アプリ全体の大きさに合わせる() throws {
-        let queue = try DatabaseQueue()
-        try AppDatabase.migrator.migrate(queue, upTo: "v2")
-        try queue.write { db in
-            try db.execute(sql: "INSERT INTO exercise (name, part) VALUES ('ベンチプレス', 'chest')")
+    @Test func 種目ごとのカードの大きさが残っていても_種目を読める() throws {
+        // 種目ごとにカードの大きさを選べたころ（#128 より前）に保存した値が残っていても、読めて、書き戻せる
+        try database.writer.write { db in
+            try db.execute(sql: "INSERT INTO exercise (name, part, cardSize) VALUES ('ベンチプレス', 'chest', 'large')")
         }
+        var exercise = try #require(try database.reader.read { db in try Exercise.fetchOne(db) })
+        #expect(exercise.name == "ベンチプレス")
 
-        let migrated = try AppDatabase(queue)
-        var exercise = try #require(try migrated.reader.read { db in try Exercise.fetchOne(db) })
-        #expect(exercise.cardSize == nil)
-
-        exercise.cardSize = .large
-        try migrated.writer.write { db in try exercise.update(db) }
-        #expect(try migrated.reader.read { db in try Exercise.fetchOne(db) }?.cardSize == .large)
+        exercise.name = "インクラインベンチプレス"
+        try database.writer.write { db in try exercise.update(db) }
+        #expect(try database.reader.read { db in try Exercise.fetchOne(db) }?.name == "インクラインベンチプレス")
     }
 
     @Test func 種目を消すと記録とセットも消える() throws {

@@ -285,9 +285,8 @@ struct HomeView: View {
     private func grid(_ cards: [ExerciseCard]) -> some View {
         CardGrid(spacing: 6) {
             ForEach(cards) { card in
-                let size = card.exercise.cardSize ?? cardSize
                 NavigationLink(value: Route.history(exerciseId: card.exercise.id!)) {
-                    ExerciseCardView(card: card, today: today, size: size)
+                    ExerciseCardView(card: card, today: today, size: cardSize)
                 }
                 // 「すべて」と「部位」では別のグリッドに並ぶので、同じ種目のカードを結び付けて、前の位置から動かす
                 .matchedGeometryEffect(id: card.exercise.id, in: cardSpace, isOn: !reduceMotion)

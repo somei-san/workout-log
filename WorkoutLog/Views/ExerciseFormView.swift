@@ -94,13 +94,5 @@ struct ExerciseFields: View {
         } footer: {
             Text("アプリ全体の設定でもオンのときだけ出す")
         }
-        Section("種目一覧") {
-            Picker("カードの大きさ", selection: $exercise.cardSize) {
-                Text("アプリ全体に合わせる").tag(CardSize?.none)
-                ForEach(CardSize.allCases, id: \.self) { size in
-                    Text(size.label).tag(CardSize?.some(size))
-                }
-            }
-        }
     }
 }
