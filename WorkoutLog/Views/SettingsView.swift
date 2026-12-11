@@ -81,6 +81,7 @@ struct AppSettingsForm: View {
     @AppStorage(SettingsKey.showsElapsed) private var showsElapsed = ShowsElapsed.initial
     @AppStorage(SettingsKey.cardSize) private var cardSize = CardSize.initial
     @AppStorage(SettingsKey.showsSearch) private var showsSearch = ShowsSearch.initial
+    @AppStorage(SettingsKey.setTrailing) private var setTrailing = SetTrailing.initial
     @State private var document: CSVDocument?
     @State private var isExporting = false
 
@@ -124,6 +125,11 @@ struct AppSettingsForm: View {
                 Picker("強度", selection: $intensity) {
                     ForEach(IntensityKind.allCases, id: \.self) { kind in
                         Text(kind.label).tag(kind)
+                    }
+                }
+                Picker("セットの右", selection: $setTrailing) {
+                    ForEach(SetTrailing.allCases, id: \.self) { item in
+                        Text(item.label).tag(item)
                     }
                 }
                 Toggle("最後のセットからの経過時間", isOn: $showsElapsed)

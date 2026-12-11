@@ -11,6 +11,8 @@ enum SettingsKey {
     static let cardSize = "home.cardSize"
     /// ホームの上に検索欄を出すか
     static let showsSearch = "home.showsSearch"
+    /// 記録の画面のセットの行の右に出す値（SetTrailing）。全種目に効く
+    static let setTrailing = "record.setTrailing"
 }
 
 /// ホームの検索欄を出すかの初期値
@@ -76,6 +78,39 @@ enum IntensityKind: String, CaseIterable, Sendable {
         case .none: "非表示"
         case .rpe: "RPE"
         case .rir: "RIR"
+        }
+    }
+}
+
+/// 記録の画面のセットの行の右に出す値
+enum SetTrailing: String, CaseIterable, Sendable {
+    case estimated1RM, volume, none
+
+    static let initial = SetTrailing.estimated1RM
+
+    var label: String {
+        switch self {
+        case .estimated1RM: "推定 1RM"
+        case .volume: "ボリューム"
+        case .none: "非表示"
+        }
+    }
+
+    /// 重さと回数から出す文字列（「1RM 112.5kg」「500kg」）。重さか回数が無いときは値の代わりに「–」を出す。非表示なら nil
+    func text(weight: Double?, reps: Int?) -> String? {
+        let value: Double? = weight.flatMap { weight in
+            reps.map { reps in
+                switch self {
+                case .estimated1RM: WorkoutSet(recordId: 0, position: 0, weight: weight, reps: reps).estimated1RM
+                case .volume, .none: weight * Double(reps)
+                }
+            }
+        }
+        let number = value.map { Format.weight(($0 * 10).rounded() / 10) + "kg" } ?? "–"
+        switch self {
+        case .estimated1RM: return "1RM " + number
+        case .volume: return number
+        case .none: return nil
         }
     }
 }

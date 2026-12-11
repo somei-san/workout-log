@@ -100,4 +100,19 @@ struct MetricsTests {
     @Test func 強度の初期値はRPE() {
         #expect(IntensityKind.initial == .rpe)
     }
+
+    @Test func セットの右の値() {
+        #expect(SetTrailing.initial == .estimated1RM)
+        #expect(SetTrailing.estimated1RM.text(weight: 100, reps: 5) == "1RM 112.5kg")
+        #expect(SetTrailing.estimated1RM.text(weight: 95, reps: 8) == "1RM 117.9kg")
+        #expect(SetTrailing.volume.text(weight: 100, reps: 5) == "500kg")
+        #expect(SetTrailing.volume.text(weight: 102.5, reps: 5) == "512.5kg")
+        #expect(SetTrailing.none.text(weight: 100, reps: 5) == nil)
+    }
+
+    @Test func セットの右の値は重さか回数が無いと横棒() {
+        #expect(SetTrailing.estimated1RM.text(weight: nil, reps: 5) == "1RM –")
+        #expect(SetTrailing.volume.text(weight: 100, reps: nil) == "–")
+        #expect(SetTrailing.none.text(weight: nil, reps: nil) == nil)
+    }
 }
