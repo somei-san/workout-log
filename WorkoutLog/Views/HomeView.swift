@@ -283,10 +283,11 @@ struct HomeView: View {
     }
 
     private func grid(_ cards: [ExerciseCard]) -> some View {
-        CardGrid(spacing: 6) {
+        // リストは行を細い線で区切るので、行の間を空けない
+        CardGrid(spacing: cardSize == .list ? 0 : 6) {
             ForEach(cards) { card in
                 NavigationLink(value: Route.history(exerciseId: card.exercise.id!)) {
-                    ExerciseCardView(card: card, today: today, size: cardSize)
+                    ExerciseCardView(card: card, today: today, size: cardSize, isLast: card.id == cards.last?.id)
                 }
                 // 「すべて」と「部位」では別のグリッドに並ぶので、同じ種目のカードを結び付けて、前の位置から動かす
                 .matchedGeometryEffect(id: card.exercise.id, in: cardSpace, isOn: !reduceMotion)
@@ -306,7 +307,8 @@ struct HomeView: View {
                 .layoutValue(key: CardUnits.self, value: cardSize.units)
             }
         }
-        .padding(.horizontal, 8)
+        // リストは背景の無い行なので、検索欄や部位の名前と左端をそろえる
+        .padding(.horizontal, cardSize == .list ? 16 : 8)
     }
 
     private func setHidden(_ exercise: Exercise, _ isHidden: Bool) {
@@ -324,46 +326,102 @@ struct HomeView: View {
     private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
 }
 
-/// 種目のカード。大はアイコンと字を大きくし、小は字を小さくして経過日数を省き、名前だけを出す
+/// 種目のカード。大はアイコンと字を大きくし、小は字を小さくして経過日数を省き、名前だけを出す。
+/// 中は名前にカードの幅を全部使い、アイコンと経過日数を下の行に小さく置く（#129）。
+/// リストは背景を付けず、1 行に名前を全部出し、右に経過日数を出す
 private struct ExerciseCardView: View {
     let card: ExerciseCard
     let today: LocalDay
     let size: CardSize
+    /// 一覧の最後の種目か。リストでは、最後の行の下には区切りの線を引かない
+    var isLast = false
 
     var body: some View {
-        HStack(spacing: size == .large ? 10 : size == .small ? 4 : 6) {
-            PartIcon(part: card.exercise.part, size: size == .large ? 36 : size == .small ? 16 : 22)
+        switch size {
+        case .list: row
+        case .medium: medium
+        case .large, .small: wide
+        }
+    }
+
+    /// 大と小。アイコンを左に置き、右に名前と経過日数
+    private var wide: some View {
+        HStack(spacing: size == .large ? 10 : 4) {
+            PartIcon(part: card.exercise.part, size: size == .large ? 36 : 16)
             VStack(alignment: .leading, spacing: size == .large ? 3 : 2) {
                 Text(card.exercise.name)
-                    .font(nameFont)
+                    .font(size == .large ? .body.bold() : .caption)
                     .lineLimit(2)
-                if size != .small {
+                if size == .large {
                     Text(subtitle)
-                        .font(size == .large ? .footnote : .caption2)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(size == .large ? 10 : size == .small ? 5 : 6)
+        .padding(size == .large ? 10 : 5)
         // グリッドは行の高さを一番高いカードに合わせるだけなので、背景を行の高さまで伸ばす
-        .frame(minHeight: size == .large ? 68 : size == .small ? 40 : 48, maxHeight: .infinity)
+        .frame(minHeight: size == .large ? 68 : 40, maxHeight: .infinity)
         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: size == .large ? 8 : 6))
         .contentShape(.rect)
     }
 
-    private var nameFont: Font {
-        switch size {
-        case .large: .body.bold()
-        case .medium: .subheadline.bold()
-        case .small: .caption
+    /// 中。アイコンが横幅を取ると名前が細切れに折り返すので、名前を上に幅いっぱいで出し、アイコンは下の行に小さく置く
+    private var medium: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(card.exercise.name)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 0)
+            HStack(spacing: 4) {
+                PartIcon(part: card.exercise.part, size: 14)
+                Text(elapsed)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
+        .padding(8)
+        .frame(minHeight: 58, maxHeight: .infinity)
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 6))
+        .contentShape(.rect)
     }
 
+    /// リストの 1 行。上から目で追いやすいよう、名前は 1 行で全部出し、経過日数は右に薄く出す
+    private var row: some View {
+        HStack(spacing: 10) {
+            PartIcon(part: card.exercise.part, size: 22)
+            Text(card.exercise.name)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            Text(elapsed)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(minHeight: 44)
+        .overlay(alignment: .bottom) {
+            if !isLast {
+                // 線はアイコンの右から引き、名前の左端とそろえる
+                Divider().padding(.leading, 32)
+            }
+        }
+        .contentShape(.rect)
+    }
+
+    /// 経過日数と最後に実施した日
     private var subtitle: String {
-        guard let day = card.lastDay, let days = card.elapsedDays(today: today) else { return "未実施" }
-        return "\(days)日前 " + String(format: "%02d/%02d", day.month, day.day)
+        guard let day = card.lastDay else { return elapsed }
+        return elapsed + " " + String(format: "%02d/%02d", day.month, day.day)
+    }
+
+    /// 経過日数だけ。まだ実施していなければ「未実施」
+    private var elapsed: String {
+        guard let days = card.elapsedDays(today: today) else { return "未実施" }
+        return "\(days)日前"
     }
 }
 

@@ -110,10 +110,13 @@ struct AppSettingsForm: View {
                 }
             }
             Section("種目一覧") {
-                Picker("カードの大きさ", selection: $cardSize) {
-                    ForEach(CardSize.allCases, id: \.self) { size in
+                Picker("表示", selection: $cardSize) {
+                    ForEach(CardSize.cards, id: \.self) { size in
                         Text(size.label).tag(size)
                     }
+                    // カードの大中小とは並べ方が違うので、区切って下に置く
+                    Divider()
+                    Text(CardSize.list.label).tag(CardSize.list)
                 }
                 Toggle("検索欄", isOn: $showsSearch)
             }
