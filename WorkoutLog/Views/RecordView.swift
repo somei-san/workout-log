@@ -80,6 +80,7 @@ struct RecordView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.intensity) private var intensity = IntensityKind.initial
     @AppStorage(SettingsKey.showsElapsed) private var showsElapsed = ShowsElapsed.initial
+    @AppStorage(SettingsKey.setTrailing) private var setTrailing = SetTrailing.initial
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
     @State private var model = RecordModel()
@@ -364,7 +365,9 @@ struct RecordView: View {
                         Text("–").font(.subheadline).frame(width: intensityWidth)
                     }
                 }
-                Text("1RM –").font(.caption2)
+                if let text = setTrailing.text(weight: nil, reps: nil) {
+                    Text(text).font(.caption2)
+                }
             }
         }
         .monospacedDigit()
@@ -416,7 +419,7 @@ struct RecordView: View {
         .listRowSeparator(.hidden)
     }
 
-    /// 左に打つもの（重さ × 回数）、右に添えるもの（RPE か RIR と 1RM）を置く
+    /// 左に打つもの（重さ × 回数）、右に添えるもの（RPE か RIR と、設定で選んだ値（推定 1RM かボリューム））を置く
     private func editRow(_ i: Int, _ row: SetRow) -> some View {
         HStack {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -444,16 +447,18 @@ struct RecordView: View {
                             .onChange(of: row[keyPath: keyPath]) { model.removeDisallowed(row.id, keyPath, filter: filter) }
                     }
                 }
-                Text("1RM " + estimated1RMText(row))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                if let text = setTrailing.text(weight: row.weightValue, reps: row.repsValue) {
+                    Text(text)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
             }
         }
         .frame(minHeight: 60)
     }
 
-    /// 重さ × 回数の後ろに RPE か RIR を続け、1RM を右端に添える
+    /// 重さ × 回数の後ろに RPE か RIR を続け、設定で選んだ値（推定 1RM かボリューム）を右端に添える
     private func viewRow(_ number: Int, _ set: WorkoutSet) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -476,10 +481,12 @@ struct RecordView: View {
             // 回数の数字だけを縮めないと、数字が最小の幅からはみ出して「×」と重なる
             .fixedSize()
             let intensityValue = intensity == .rpe ? set.rpe.map(Format.weight) : intensity == .rir ? set.rir.map(String.init) : nil
-            let oneRM = Text("1RM " + Format.weight((set.estimated1RM * 10).rounded() / 10) + "kg")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .fixedSize()
+            let trailing = setTrailing.text(weight: set.weight, reps: set.reps).map {
+                Text($0)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            }
             // 1 行に収まらない文字の大きさでは、RPE と 1RM を右端に上下に並べる。
             // 縮められるままだと、「RPE」と 1RM が 1 文字ずつ折り返した
             ViewThatFits(in: .horizontal) {
@@ -488,13 +495,13 @@ struct RecordView: View {
                         intensityLabel(intensityValue).padding(.leading, intensityGap)
                     }
                     Spacer(minLength: 8)
-                    oneRM
+                    trailing
                 }
                 HStack(spacing: 0) {
                     Spacer(minLength: 8)
                     VStack(alignment: .trailing, spacing: 2) {
                         if let intensityValue { intensityLabel(intensityValue) }
-                        oneRM
+                        trailing
                     }
                 }
             }
@@ -630,12 +637,6 @@ struct RecordView: View {
 
     private var dateText: String {
         Format.date(model.performedAt, timeZone: model.record?.timeZone ?? .current, weekday: true, time: model.sharesDay)
-    }
-
-    private func estimated1RMText(_ row: SetRow) -> String {
-        guard let weight = row.weightValue, let reps = row.repsValue else { return "–" }
-        let value = WorkoutSet(recordId: 0, position: 0, weight: weight, reps: reps).estimated1RM
-        return Format.weight((value * 10).rounded() / 10) + "kg"
     }
 
     private func binding(_ rowId: UUID, _ keyPath: WritableKeyPath<SetRow, String>) -> Binding<String> {
