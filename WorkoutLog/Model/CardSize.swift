@@ -1,22 +1,28 @@
 import Foundation
 
-/// ホームの種目のカードの大きさ。アプリ全体の設定で決め、全種目に同じ大きさを使う
+/// ホームの種目一覧の表示。カードの大中小と、1 行に 1 種目のリスト（#129）。
+/// アプリ全体の設定で決め、全種目に同じ表示を使う
 enum CardSize: String, Codable, CaseIterable, Sendable {
-    case large, medium, small
+    case large, medium, small, list
+
+    /// カードで並べる表示。設定の選択肢では、この下に区切りを置いてリストを出す
+    static let cards: [CardSize] = [.large, .medium, .small]
 
     static let initial = CardSize.medium
 
     var label: String {
         switch self {
-        case .large: "大"
-        case .medium: "中"
-        case .small: "小"
+        case .large: "カード 大"
+        case .medium: "カード 中"
+        case .small: "カード 小"
+        case .list: "リスト"
         }
     }
 
-    /// グリッドの 1 行を 12 に分けたうちの、カード 1 枚の幅。大は 1 行に 2 枚、中は 3 枚、小は 4 枚
+    /// グリッドの 1 行を 12 に分けたうちの、カード 1 枚の幅。大は 1 行に 2 枚、中は 3 枚、小は 4 枚、リストは 1 つ
     var units: Int {
         switch self {
+        case .list: 12
         case .large: 6
         case .medium: 4
         case .small: 3
