@@ -60,6 +60,16 @@ struct AppDatabase: Sendable {
                 t.add(column: "cardSize", .text)
             }
         }
+        migrator.registerMigration("v4") { db in
+            // 規定の桁数を打ったら次の入力欄へ移る（#104）。初めはオフ
+            try db.alter(table: "exercise") { t in
+                t.add(column: "fixesWeightDigits", .boolean).notNull().defaults(to: false)
+                t.add(column: "weightIntegerDigits", .integer).notNull().defaults(to: 3)
+                t.add(column: "weightFractionDigits", .integer).notNull().defaults(to: 1)
+                t.add(column: "fixesRepsDigits", .boolean).notNull().defaults(to: false)
+                t.add(column: "repsDigits", .integer).notNull().defaults(to: 2)
+            }
+        }
         return migrator
     }
 }

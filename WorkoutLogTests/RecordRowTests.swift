@@ -18,6 +18,12 @@ struct RecordRowTests {
         #expect(!SetRow(weight: ".", reps: "5").isFilled)
     }
 
+    @Test func 規定の桁数で打った先頭の0と末尾の点は外して読む() {
+        #expect(SetRow(weight: "095.", reps: "08").weightValue == 95)
+        #expect(SetRow(weight: "095.5", reps: "08").weightValue == 95.5)
+        #expect(SetRow(weight: "095.", reps: "08").repsValue == 8)
+    }
+
     @Test func RPEは1から10の外を未入力として扱う() {
         #expect(SetRow(rpe: "1").rpeValue == 1)
         #expect(SetRow(rpe: "8.5").rpeValue == 8.5)

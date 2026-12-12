@@ -27,6 +27,16 @@ struct Exercise: Codable, Equatable, Identifiable, Sendable, FetchableRecord, Mu
     var initialRowCount = 0
     /// 種目の記録で、最後のセットからの経過時間を出すか。設定の「最後のセットからの経過時間」と両方がオンのときだけ出す
     var showsElapsed = true
+    /// 重さを規定の桁数で打つか。オンなら、整数部を打ち切ると「.」が入り、小数部を打ち切ると次の欄へ移る
+    var fixesWeightDigits = false
+    /// 重さの整数部の桁数(1〜3)。95kg を 3 桁で打つなら「095」と打つ
+    var weightIntegerDigits = 3
+    /// 重さの小数部の桁数(0〜2)。0 なら整数部を打ち切った時点で次の欄へ移る
+    var weightFractionDigits = 1
+    /// 回数を規定の桁数で打つか。オンなら、打ち切ると次の欄へ移る
+    var fixesRepsDigits = false
+    /// 回数の桁数(1〜3)
+    var repsDigits = 2
 
     mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
