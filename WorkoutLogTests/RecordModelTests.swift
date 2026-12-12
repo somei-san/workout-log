@@ -185,6 +185,20 @@ struct RecordModelTests {
         #expect(try savedSets().map(\.reps) == [10])
     }
 
+    @Test func 規定の桁数で打った値は_欄を離れるとふつうの数の形にして保存する() async throws {
+        let exercise = try insertExercise()
+        let model = RecordModel()
+        try await model.load(.new(exerciseId: exercise.id!), database: database)
+
+        let row = model.rows[0].id
+        model.setValue(row, \.weight, "095.")
+        model.setValue(row, \.reps, "08")
+        model.tidy(row)
+        #expect(model.value(row, \.weight) == "95")
+        #expect(model.value(row, \.reps) == "8")
+        #expect(try savedSets().map { "\($0.weight)×\($0.reps)" } == ["95.0×8"])
+    }
+
     @Test func 前回は_メモだけでセットの無い記録を飛ばす() async throws {
         let exercise = try insertExercise()
         _ = try insertRecord(exercise, at: daysAgo(3), sets: [(60, 10)])

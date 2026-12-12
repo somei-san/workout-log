@@ -267,6 +267,13 @@ final class RecordModel {
         }
     }
 
+    /// 欄を離れたときに、先頭の 0 や末尾の「.」を外して、ふつうの数の形にする。値は変わらないので保存はしない
+    func tidy(_ rowId: UUID) {
+        guard let i = index(of: rowId) else { return }
+        if let value = rows[i].weightValue, rows[i].weight != Format.weight(value) { rows[i].weight = Format.weight(value) }
+        if let value = Int(rows[i].reps), rows[i].reps != String(value) { rows[i].reps = String(value) }
+    }
+
     /// 保存したセットの重さか回数を消したまま行を離れたら、保存した値に戻す
     func restoreIfCleared(_ rowId: UUID) {
         // 空の行は保存しないので、消した値はデータベースに届かず、戻さないと表示とずれる

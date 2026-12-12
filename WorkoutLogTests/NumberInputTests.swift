@@ -22,19 +22,40 @@ struct NumberInputTests {
         #expect(NumberInput.integer("１０") == "10")
     }
 
-    @Test func 数字が決めた桁数に届いたときだけ次の欄へ移る() {
-        #expect(NumberInput.reachedDigits(3, old: "10", new: "100"))
-        // 「.」は数えない
-        #expect(!NumberInput.reachedDigits(3, old: "62", new: "62."))
-        #expect(NumberInput.reachedDigits(3, old: "62.", new: "62.5"))
-        #expect(!NumberInput.reachedDigits(3, old: "6", new: "60"))
-        // 届いた後に打ち足したり、描き直したりしても移り直さない
-        #expect(!NumberInput.reachedDigits(3, old: "100", new: "1005"))
-        #expect(!NumberInput.reachedDigits(3, old: "100", new: "100"))
-        // 消しても移らない
-        #expect(!NumberInput.reachedDigits(2, old: "100", new: "10"))
-        // 0 はオフ
-        #expect(!NumberInput.reachedDigits(0, old: "", new: "1"))
-        #expect(NumberInput.reachedDigits(1, old: "", new: "8"))
+    @Test func 重さは整数部を打ち切ると点が入り_小数部を打ち切ると次の欄へ移る() {
+        // 整数 3・小数 1。95kg は「095」と打つ
+        #expect(NumberInput.fixedDigits(old: "09", new: "095", integer: 3, fraction: 1) == ("095.", false))
+        #expect(NumberInput.fixedDigits(old: "095.", new: "095.5", integer: 3, fraction: 1) == ("095.5", true))
+        #expect(NumberInput.fixedDigits(old: "0", new: "09", integer: 3, fraction: 1) == ("09", false))
+        // 小数 2 桁は 2 桁打つまで移らない
+        #expect(NumberInput.fixedDigits(old: "102.", new: "102.2", integer: 3, fraction: 2) == ("102.2", false))
+        #expect(NumberInput.fixedDigits(old: "102.2", new: "102.25", integer: 3, fraction: 2) == ("102.25", true))
+        // 小数なしなら、整数部を打ち切った時点で移る
+        #expect(NumberInput.fixedDigits(old: "18", new: "180", integer: 3, fraction: 0) == ("180", true))
+    }
+
+    @Test func 整数部を打ち切る前に自分で点を打てば小数部に入る() {
+        #expect(NumberInput.fixedDigits(old: "7", new: "7.", integer: 2, fraction: 1) == ("7.", false))
+        #expect(NumberInput.fixedDigits(old: "7.", new: "7.5", integer: 2, fraction: 1) == ("7.5", true))
+    }
+
+    @Test func 消したときや描き直したときは点も足さず移らない() {
+        // 「.」を消しても、もう一度足さない
+        #expect(NumberInput.fixedDigits(old: "095.", new: "095", integer: 3, fraction: 1) == ("095", false))
+        #expect(NumberInput.fixedDigits(old: "095.5", new: "095.", integer: 3, fraction: 1) == ("095.", false))
+        #expect(NumberInput.fixedDigits(old: "180", new: "180", integer: 3, fraction: 0) == ("180", false))
+    }
+
+    @Test func 回数は桁を打ち切ると次の欄へ移る() {
+        #expect(NumberInput.fixedDigits(old: "0", new: "08", integer: 2, fraction: 0) == ("08", true))
+        #expect(NumberInput.fixedDigits(old: "", new: "0", integer: 2, fraction: 0) == ("0", false))
+    }
+
+    @Test func 設定の見本は桁数に合わせて打つ文字と値を出す() {
+        #expect(NumberInput.weightExample(integer: 3, fraction: 1) == ("0975", "97.5"))
+        #expect(NumberInput.weightExample(integer: 2, fraction: 0) == ("47", "47"))
+        #expect(NumberInput.weightExample(integer: 3, fraction: 2) == ("09725", "97.25"))
+        #expect(NumberInput.repsExample(digits: 2) == ("08", "8"))
+        #expect(NumberInput.repsExample(digits: 3) == ("010", "10"))
     }
 }

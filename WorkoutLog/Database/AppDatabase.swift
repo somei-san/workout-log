@@ -61,10 +61,13 @@ struct AppDatabase: Sendable {
             }
         }
         migrator.registerMigration("v4") { db in
-            // 決めた桁数を打ったら次の欄へ移る（#104）。0 は移らない
+            // 規定の桁数を打ったら次の入力欄へ移る（#104）。初めはオフ
             try db.alter(table: "exercise") { t in
-                t.add(column: "weightDigits", .integer).notNull().defaults(to: 0)
-                t.add(column: "repsDigits", .integer).notNull().defaults(to: 0)
+                t.add(column: "fixesWeightDigits", .boolean).notNull().defaults(to: false)
+                t.add(column: "weightIntegerDigits", .integer).notNull().defaults(to: 3)
+                t.add(column: "weightFractionDigits", .integer).notNull().defaults(to: 1)
+                t.add(column: "fixesRepsDigits", .boolean).notNull().defaults(to: false)
+                t.add(column: "repsDigits", .integer).notNull().defaults(to: 2)
             }
         }
         return migrator

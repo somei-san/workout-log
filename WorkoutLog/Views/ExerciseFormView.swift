@@ -36,10 +36,13 @@ struct ExerciseFormView: View {
     }
 }
 
-/// 種目の名前、部位、最初に並べるセット数、次の欄へ移る桁数、経過時間を出すかの欄。種目の追加と、設定の「この種目」のタブで使う
+/// 種目の名前、部位、最初に並べるセット数、経過時間を出すか、規定の桁数の欄。種目の追加と、設定の「この種目」のタブで使う
 struct ExerciseFields: View {
     @Binding var exercise: Exercise
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var motion: Animation { Motion.animation(reduceMotion: reduceMotion) }
     @AppStorage(SettingsKey.partOrder) private var partOrder = ""
 
     var body: some View {
@@ -94,19 +97,63 @@ struct ExerciseFields: View {
         } footer: {
             Text("アプリ全体の設定でもオンのときだけ出す")
         }
+        // オンにした欄の下に、枠の見本と桁数を出す。スイッチ 1 つの行だけで済むよう、オフのときは隠す
         Section {
-            Picker("重さ", selection: $exercise.weightDigits) {
-                Text("オフ").tag(0)
-                ForEach(1...4, id: \.self) { Text("\($0) 桁").tag($0) }
+            Toggle("重さ", isOn: $exercise.fixesWeightDigits.animation(motion))
+            if exercise.fixesWeightDigits {
+                DigitSlots(integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits, unit: "kg",
+                           example: NumberInput.weightExample(integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits))
+                Stepper("整数  \(exercise.weightIntegerDigits) 桁", value: $exercise.weightIntegerDigits.animation(motion), in: 1...3)
+                Stepper("小数  \(exercise.weightFractionDigits == 0 ? "なし" : "\(exercise.weightFractionDigits) 桁")",
+                        value: $exercise.weightFractionDigits.animation(motion), in: 0...2)
             }
-            Picker("回数", selection: $exercise.repsDigits) {
-                Text("オフ").tag(0)
-                ForEach(1...3, id: \.self) { Text("\($0) 桁").tag($0) }
+            Toggle("回数", isOn: $exercise.fixesRepsDigits.animation(motion))
+            if exercise.fixesRepsDigits {
+                DigitSlots(integer: exercise.repsDigits, fraction: 0, unit: "回", example: NumberInput.repsExample(digits: exercise.repsDigits))
+                Stepper("桁数  \(exercise.repsDigits) 桁", value: $exercise.repsDigits.animation(motion), in: 1...3)
             }
         } header: {
-            Text("この桁数を打ったら次の欄へ")
+            Text("規定の桁数で次の入力欄へ")
         } footer: {
-            Text("「.」は数えない。桁数に届かない数は「次へ」で移る")
+            Text("枠が埋まったら次の入力欄へ移る。重さは、整数の枠を打ち切ると「.」が自動で入る")
         }
+    }
+}
+
+/// 規定の桁数で打つときの枠の見本（「□□□.□ kg」）と、打つ例。枠が埋まったら次の欄へ移ることを、形で伝える。
+/// 枠は細い灰色の線にして控えめにする。小数部の枠は破線にして、整数部と分ける
+private struct DigitSlots: View {
+    let integer: Int
+    let fraction: Int
+    let unit: String
+    let example: (typed: String, value: String)
+    @ScaledMetric(relativeTo: .body) private var width: CGFloat = 20
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 26
+
+    var body: some View {
+        VStack(spacing: 4) {
+            HStack(alignment: .lastTextBaseline, spacing: 3) {
+                ForEach(0..<integer, id: \.self) { _ in slot(dashed: false) }
+                if fraction > 0 {
+                    Text(".").foregroundStyle(.secondary)
+                    ForEach(0..<fraction, id: \.self) { _ in slot(dashed: true) }
+                }
+                Text(unit).font(.caption).foregroundStyle(.secondary).padding(.leading, 2)
+            }
+            Text("\(example.typed) と打つと \(example.value)\(unit)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("例: \(example.typed) と打つと \(example.value)\(unit)")
+    }
+
+    private func slot(dashed: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 5)
+            .stroke(Color(uiColor: .tertiaryLabel), style: StrokeStyle(lineWidth: 1, dash: dashed ? [3, 2] : []))
+            .frame(width: width, height: height)
     }
 }

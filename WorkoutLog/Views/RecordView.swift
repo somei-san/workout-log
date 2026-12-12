@@ -18,7 +18,10 @@ struct RecordView: View {
         var rpe = ""
         var rir = ""
 
-        var weightValue: Double? { Double(weight).flatMap { $0 >= 0 ? $0 : nil } }
+        /// 規定の桁数で打つと「095.」のように末尾に「.」が残ることがあるので、外して読む
+        var weightValue: Double? {
+            Double(weight.hasSuffix(".") ? String(weight.dropLast()) : weight).flatMap { $0 >= 0 ? $0 : nil }
+        }
         var repsValue: Int? { Int(reps).flatMap { $0 > 0 ? $0 : nil } }
         var isFilled: Bool { weightValue != nil && repsValue != nil }
         /// 1〜10 の外は未入力として扱う
@@ -275,6 +278,8 @@ struct RecordView: View {
             if let old, old.rowId != new?.rowId {
                 model.restoreIfCleared(old.rowId)
             }
+            // 規定の桁数で打った「095.」は、欄を離れたら「95」と出す
+            if let old, old != new { model.tidy(old.rowId) }
             if let new { lastFocus = new }
         }
         .onChange(of: isMemoFocused) { _, isFocused in
@@ -428,8 +433,7 @@ struct RecordView: View {
                     .font(.title2)
                     .onChange(of: row.weight) { old, new in
                         model.removeDisallowed(row.id, \.weight, filter: NumberInput.decimal)
-                        moveIfReachedDigits(.weight(row.id), model.exercise?.weightDigits ?? 0,
-                                            old: NumberInput.decimal(old), new: NumberInput.decimal(new))
+                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.decimal(old), new: NumberInput.decimal(new))
                     }
                 unit("kg")
                 times
@@ -437,8 +441,7 @@ struct RecordView: View {
                     .font(.title2)
                     .onChange(of: row.reps) { old, new in
                         model.removeDisallowed(row.id, \.reps, filter: NumberInput.integer)
-                        moveIfReachedDigits(.reps(row.id), model.exercise?.repsDigits ?? 0,
-                                            old: NumberInput.integer(old), new: NumberInput.integer(new))
+                        typeFixedDigits(.reps(row.id), \.reps, old: NumberInput.integer(old), new: NumberInput.integer(new))
                     }
                 unit("回")
             }
@@ -703,11 +706,23 @@ struct RecordView: View {
         }
     }
 
-    /// 打っている欄で、数字が種目に決めた桁数に届いたら、「次へ」と同じく次の欄へ移る（#104）。
-    /// 打っている欄だけにするのは、「前回と同じ」で写した値などで移らないようにするため
-    private func moveIfReachedDigits(_ field: Field, _ limit: Int, old: String, new: String) {
-        guard focus == field, NumberInput.reachedDigits(limit, old: old, new: new) else { return }
-        moveToNextField()
+    /// 種目で規定の桁数で打つことにしている欄で、桁を打ち切ったら「.」を足すか、「次へ」と同じく次の欄へ移る（#104）。
+    /// 打っている欄だけにするのは、「前回と同じ」で写した値などで動かないようにするため
+    private func typeFixedDigits(_ field: Field, _ keyPath: WritableKeyPath<SetRow, String>, old: String, new: String) {
+        guard focus == field, let exercise = model.exercise else { return }
+        let result: (text: String, advances: Bool)
+        switch field {
+        case .weight:
+            guard exercise.fixesWeightDigits else { return }
+            result = NumberInput.fixedDigits(old: old, new: new, integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits)
+        case .reps:
+            guard exercise.fixesRepsDigits else { return }
+            result = NumberInput.fixedDigits(old: old, new: new, integer: exercise.repsDigits, fraction: 0)
+        case .intensity:
+            return
+        }
+        if result.text != new { model.setValue(field.rowId, keyPath, result.text) }
+        if result.advances { moveToNextField() }
     }
 
     private func rowIsFilled(_ rowId: UUID) -> Bool {
