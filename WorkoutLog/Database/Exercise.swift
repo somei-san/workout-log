@@ -27,6 +27,10 @@ struct Exercise: Codable, Equatable, Identifiable, Sendable, FetchableRecord, Mu
     var initialRowCount = 0
     /// 種目の記録で、最後のセットからの経過時間を出すか。設定の「最後のセットからの経過時間」と両方がオンのときだけ出す
     var showsElapsed = true
+    /// 重さの欄で、数字（「.」は数えない）がこの桁数になったら次の欄へ移る。0 は移らない
+    var weightDigits = 0
+    /// 回数の欄で、数字がこの桁数になったら次の欄へ移る。0 は移らない
+    var repsDigits = 0
 
     mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID

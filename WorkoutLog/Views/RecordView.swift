@@ -426,12 +426,20 @@ struct RecordView: View {
                 setNumber(i + 1)
                 numberField(.weight(row.id), binding(row.id, \.weight), keyboard: .decimalPad, width: weightWidth)
                     .font(.title2)
-                    .onChange(of: row.weight) { model.removeDisallowed(row.id, \.weight, filter: NumberInput.decimal) }
+                    .onChange(of: row.weight) { old, new in
+                        model.removeDisallowed(row.id, \.weight, filter: NumberInput.decimal)
+                        moveIfReachedDigits(.weight(row.id), model.exercise?.weightDigits ?? 0,
+                                            old: NumberInput.decimal(old), new: NumberInput.decimal(new))
+                    }
                 unit("kg")
                 times
                 numberField(.reps(row.id), binding(row.id, \.reps), keyboard: .numberPad, width: repsWidth)
                     .font(.title2)
-                    .onChange(of: row.reps) { model.removeDisallowed(row.id, \.reps, filter: NumberInput.integer) }
+                    .onChange(of: row.reps) { old, new in
+                        model.removeDisallowed(row.id, \.reps, filter: NumberInput.integer)
+                        moveIfReachedDigits(.reps(row.id), model.exercise?.repsDigits ?? 0,
+                                            old: NumberInput.integer(old), new: NumberInput.integer(new))
+                    }
                 unit("回")
             }
             Spacer()
@@ -693,6 +701,13 @@ struct RecordView: View {
                 self.focus = nil
             }
         }
+    }
+
+    /// 打っている欄で、数字が種目に決めた桁数に届いたら、「次へ」と同じく次の欄へ移る（#104）。
+    /// 打っている欄だけにするのは、「前回と同じ」で写した値などで移らないようにするため
+    private func moveIfReachedDigits(_ field: Field, _ limit: Int, old: String, new: String) {
+        guard focus == field, NumberInput.reachedDigits(limit, old: old, new: new) else { return }
+        moveToNextField()
     }
 
     private func rowIsFilled(_ rowId: UUID) -> Bool {

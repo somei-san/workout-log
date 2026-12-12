@@ -36,7 +36,7 @@ struct ExerciseFormView: View {
     }
 }
 
-/// 種目の名前、部位、最初に並べるセット数、経過時間を出すかの欄。種目の追加と、設定の「この種目」のタブで使う
+/// 種目の名前、部位、最初に並べるセット数、次の欄へ移る桁数、経過時間を出すかの欄。種目の追加と、設定の「この種目」のタブで使う
 struct ExerciseFields: View {
     @Binding var exercise: Exercise
     @Environment(\.colorScheme) private var colorScheme
@@ -88,6 +88,20 @@ struct ExerciseFields: View {
         }
         Section("最初に並べるセット数") {
             Stepper("空の行の数  \(exercise.initialRowCount)", value: $exercise.initialRowCount, in: 0...10)
+        }
+        Section {
+            Picker("重さ", selection: $exercise.weightDigits) {
+                Text("オフ").tag(0)
+                ForEach(1...4, id: \.self) { Text("\($0) 桁").tag($0) }
+            }
+            Picker("回数", selection: $exercise.repsDigits) {
+                Text("オフ").tag(0)
+                ForEach(1...3, id: \.self) { Text("\($0) 桁").tag($0) }
+            }
+        } header: {
+            Text("この桁数を打ったら次の欄へ")
+        } footer: {
+            Text("「.」は数えない。桁数に届かない数は「次へ」で移る")
         }
         Section {
             Toggle("最後のセットからの経過時間", isOn: $exercise.showsElapsed)

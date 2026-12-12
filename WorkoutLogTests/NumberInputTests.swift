@@ -21,4 +21,20 @@ struct NumberInputTests {
         #expect(NumberInput.decimal("１０２．５") == "102.5")
         #expect(NumberInput.integer("１０") == "10")
     }
+
+    @Test func 数字が決めた桁数に届いたときだけ次の欄へ移る() {
+        #expect(NumberInput.reachedDigits(3, old: "10", new: "100"))
+        // 「.」は数えない
+        #expect(!NumberInput.reachedDigits(3, old: "62", new: "62."))
+        #expect(NumberInput.reachedDigits(3, old: "62.", new: "62.5"))
+        #expect(!NumberInput.reachedDigits(3, old: "6", new: "60"))
+        // 届いた後に打ち足したり、描き直したりしても移り直さない
+        #expect(!NumberInput.reachedDigits(3, old: "100", new: "1005"))
+        #expect(!NumberInput.reachedDigits(3, old: "100", new: "100"))
+        // 消しても移らない
+        #expect(!NumberInput.reachedDigits(2, old: "100", new: "10"))
+        // 0 はオフ
+        #expect(!NumberInput.reachedDigits(0, old: "", new: "1"))
+        #expect(NumberInput.reachedDigits(1, old: "", new: "8"))
+    }
 }
