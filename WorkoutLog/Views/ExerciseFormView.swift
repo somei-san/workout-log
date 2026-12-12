@@ -147,6 +147,8 @@ private struct DigitSlots: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
+        // 中央に寄せた中身の左端に合わせず、下の区切り線をほかの行と同じ左端から引く
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("例: \(example.typed) と打つと \(example.value)\(unit)")
     }
