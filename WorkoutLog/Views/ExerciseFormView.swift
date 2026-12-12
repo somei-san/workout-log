@@ -90,6 +90,11 @@ struct ExerciseFields: View {
             Stepper("空の行の数  \(exercise.initialRowCount)", value: $exercise.initialRowCount, in: 0...10)
         }
         Section {
+            Toggle("最後のセットからの経過時間", isOn: $exercise.showsElapsed)
+        } footer: {
+            Text("アプリ全体の設定でもオンのときだけ出す")
+        }
+        Section {
             Picker("重さ", selection: $exercise.weightDigits) {
                 Text("オフ").tag(0)
                 ForEach(1...4, id: \.self) { Text("\($0) 桁").tag($0) }
@@ -102,11 +107,6 @@ struct ExerciseFields: View {
             Text("この桁数を打ったら次の欄へ")
         } footer: {
             Text("「.」は数えない。桁数に届かない数は「次へ」で移る")
-        }
-        Section {
-            Toggle("最後のセットからの経過時間", isOn: $exercise.showsElapsed)
-        } footer: {
-            Text("アプリ全体の設定でもオンのときだけ出す")
         }
     }
 }
