@@ -110,6 +110,9 @@ jobs:
 
       # 失敗したテストを 1 回だけ回し直す。アプリの起動が止まって落ちたときの備え。
       # 基準の画像が無いスナップショットは、記録せずに失敗させる。記録すると、回し直しで通ってしまうため
+      # 1 つのテストが 5 分を超えたら、そのテストを名前付きで失敗させる。CI のシミュレーターで止まったときに、
+      # ジョブの時間切れより先に結果を残し、どのテストで止まったかを分かるようにするため（#140 の PR で、
+      # 時間切れで取り消されたジョブはログも結果も残らず、どこで止まったか分からなかった）
       - name: UI テスト
         if: ${{ !cancelled() }}
         # 多くのスナップショットが合わないと、回し直しで時間がかかる。ジョブの上限の時間で打ち切られると
@@ -123,6 +126,9 @@ jobs:
           -destination "id=$SIMULATOR_ID"
           ${{ matrix.ui }}
           -retry-tests-on-failure -test-iterations 2
+          -test-timeouts-enabled YES
+          -default-test-execution-time-allowance 300
+          -maximum-test-execution-time-allowance 300
           -resultBundlePath results/ui.xcresult
 
       - name: テスト結果を残す

@@ -17,6 +17,24 @@ struct NumberInputTests {
         #expect(NumberInput.integer("abc") == "")
     }
 
+    @Test func 欄ごとの最大の桁数を超えた数字は落とす() {
+        // 重さは整数 3 桁・小数 2 桁
+        #expect(NumberInput.weight("999.99") == "999.99")
+        #expect(NumberInput.weight("1234") == "123")
+        #expect(NumberInput.weight("102.255") == "102.25")
+        #expect(NumberInput.weight("095.5") == "095.5")
+        // 回数は 2 桁
+        #expect(NumberInput.reps("99") == "99")
+        #expect(NumberInput.reps("100") == "10")
+        // RPE は整数 2 桁・小数 1 桁
+        #expect(NumberInput.rpe("10") == "10")
+        #expect(NumberInput.rpe("100") == "10")
+        #expect(NumberInput.rpe("7.55") == "7.5")
+        // RIR は 2 桁
+        #expect(NumberInput.rir("12") == "12")
+        #expect(NumberInput.rir("123") == "12")
+    }
+
     @Test func 全角の数字とドットは半角にして残す() {
         #expect(NumberInput.decimal("１０２．５") == "102.5")
         #expect(NumberInput.integer("１０") == "10")

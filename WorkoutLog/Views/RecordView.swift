@@ -462,16 +462,16 @@ struct RecordView: View {
                 numberField(.weight(row.id), binding(row.id, \.weight), keyboard: .decimalPad, width: weightWidth)
                     .font(.title2)
                     .onChange(of: row.weight) { old, new in
-                        model.removeDisallowed(row.id, \.weight, filter: NumberInput.decimal)
-                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.decimal(old), new: NumberInput.decimal(new))
+                        model.removeDisallowed(row.id, \.weight, filter: NumberInput.weight)
+                        typeFixedDigits(.weight(row.id), \.weight, old: NumberInput.weight(old), new: NumberInput.weight(new))
                     }
                 unit("kg")
                 times
                 numberField(.reps(row.id), binding(row.id, \.reps), keyboard: .numberPad, width: repsWidth)
                     .font(.title2)
                     .onChange(of: row.reps) { old, new in
-                        model.removeDisallowed(row.id, \.reps, filter: NumberInput.integer)
-                        typeFixedDigits(.reps(row.id), \.reps, old: NumberInput.integer(old), new: NumberInput.integer(new))
+                        model.removeDisallowed(row.id, \.reps, filter: NumberInput.reps)
+                        typeFixedDigits(.reps(row.id), \.reps, old: NumberInput.reps(old), new: NumberInput.reps(new))
                     }
                 unit("回")
             }
@@ -479,7 +479,7 @@ struct RecordView: View {
             VStack(alignment: .trailing, spacing: 0) {
                 if intensity != .none {
                     let (keyPath, filter) = intensity == .rpe
-                        ? (\SetRow.rpe, NumberInput.decimal) : (\SetRow.rir, NumberInput.integer)
+                        ? (\SetRow.rpe, NumberInput.rpe) : (\SetRow.rir, NumberInput.rir)
                     HStack(spacing: 2) {
                         unit(intensity.label)
                         numberField(.intensity(row.id), binding(row.id, keyPath),
@@ -747,7 +747,7 @@ struct RecordView: View {
             result = NumberInput.fixedDigits(old: old, new: new, integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits)
         case .reps:
             guard exercise.fixesRepsDigits else { return }
-            result = NumberInput.fixedDigits(old: old, new: new, integer: exercise.repsDigits, fraction: 0)
+            result = NumberInput.fixedDigits(old: old, new: new, integer: min(exercise.repsDigits, NumberInput.Limit.reps), fraction: 0)
         case .intensity:
             return
         }

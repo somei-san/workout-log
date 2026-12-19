@@ -2,20 +2,48 @@ import Foundation
 
 /// 記録の入力欄に入れられる文字だけを残す
 enum NumberInput {
-    /// 数字と、最初の「.」1 つだけを残す
-    static func decimal(_ text: String) -> String {
+    /// 欄ごとに打てる最大の桁数（#140）。超えて打った数字は受け付けない。
+    /// 重さは 999.99、回数は 99、RPE は 10.0、RIR は 99 まで打てる。
+    /// #104 の「規定の桁数で次の欄へ」も、この桁数までしか決められない。重さを先頭に 0 を足して打つ使い方（「095」）も収まる
+    enum Limit {
+        static let weight = (integer: 3, fraction: 2)
+        static let reps = 2
+        static let rpe = (integer: 2, fraction: 1)
+        static let rir = 2
+    }
+
+    /// 重さの欄に入れる文字
+    static func weight(_ text: String) -> String { decimal(text, integer: Limit.weight.integer, fraction: Limit.weight.fraction) }
+    /// 回数の欄に入れる文字
+    static func reps(_ text: String) -> String { integer(text, digits: Limit.reps) }
+    /// RPE の欄に入れる文字
+    static func rpe(_ text: String) -> String { decimal(text, integer: Limit.rpe.integer, fraction: Limit.rpe.fraction) }
+    /// RIR の欄に入れる文字
+    static func rir(_ text: String) -> String { integer(text, digits: Limit.rir) }
+
+    /// 数字と、最初の「.」1 つだけを残す。整数部は integer 桁、小数部は fraction 桁を超えた分を落とす
+    static func decimal(_ text: String, integer: Int = .max, fraction: Int = .max) -> String {
         var hasDot = false
+        var integerCount = 0
+        var fractionCount = 0
         return halfwidth(text).filter { c in
-            if c.isASCII, c.isNumber { return true }
+            if c.isASCII, c.isNumber {
+                if hasDot {
+                    fractionCount += 1
+                    return fractionCount <= fraction
+                }
+                integerCount += 1
+                return integerCount <= integer
+            }
             guard c == ".", !hasDot else { return false }
             hasDot = true
             return true
         }
     }
 
-    /// 数字だけを残す
-    static func integer(_ text: String) -> String {
-        halfwidth(text).filter { $0.isASCII && $0.isNumber }
+    /// 数字だけを残す。digits 桁を超えた分を落とす
+    static func integer(_ text: String, digits: Int = .max) -> String {
+        String(halfwidth(text).filter { $0.isASCII && $0.isNumber }.prefix(digits))
     }
 
     /// 規定の桁数で打つ欄で、打った後に欄に入れる文字と、次の欄へ移るか（#104）。

@@ -106,14 +106,18 @@ struct ExerciseFields: View {
             if exercise.fixesWeightDigits {
                 DigitSlots(integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits, unit: "kg",
                            example: NumberInput.weightExample(integer: exercise.weightIntegerDigits, fraction: exercise.weightFractionDigits))
-                Stepper("整数  \(exercise.weightIntegerDigits) 桁", value: $exercise.weightIntegerDigits.animation(motion), in: 1...3)
+                Stepper("整数  \(exercise.weightIntegerDigits) 桁", value: $exercise.weightIntegerDigits.animation(motion), in: 1...NumberInput.Limit.weight.integer)
                 Stepper("小数  \(exercise.weightFractionDigits == 0 ? "なし" : "\(exercise.weightFractionDigits) 桁")",
                         value: $exercise.weightFractionDigits.animation(motion), in: 0...2)
             }
             Toggle("回数", isOn: $exercise.fixesRepsDigits.animation(motion))
             if exercise.fixesRepsDigits {
-                DigitSlots(integer: exercise.repsDigits, fraction: 0, unit: "回", example: NumberInput.repsExample(digits: exercise.repsDigits))
-                Stepper("桁数  \(exercise.repsDigits) 桁", value: $exercise.repsDigits.animation(motion), in: 1...3)
+                // 回数は最大 2 桁（#140）。前に 3 桁にしていた種目も 2 桁として見せる
+                let repsDigits = min(exercise.repsDigits, NumberInput.Limit.reps)
+                DigitSlots(integer: repsDigits, fraction: 0, unit: "回", example: NumberInput.repsExample(digits: repsDigits))
+                Stepper("桁数  \(repsDigits) 桁",
+                        value: Binding(get: { min(exercise.repsDigits, NumberInput.Limit.reps) }, set: { exercise.repsDigits = $0 }).animation(motion),
+                        in: 1...NumberInput.Limit.reps)
             }
         } header: {
             Text("規定の桁数で次の入力欄へ")
