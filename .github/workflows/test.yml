@@ -3,18 +3,9 @@ name: test
 on:
   push:
     branches: [main]
-  # アプリのビルドにもテストの実行にも使わないファイルだけを変えた PR は、アプリもテストも main と同じで、
-  # 回しても結果が変わらないので回さない。ここにはそういうファイルだけを足す。
-  # main に必須のチェックを置くと、回さなかった PR のチェックが待ちのまま残ってマージできなくなる
+  # main は「CI の結果」が成功しないとマージできない（必須のチェック）。必須のチェックは、ワークフローが起動しないと
+  # 待ちのまま残ってマージできなくなるので、PR では必ず起動させ、テストを回すかどうかは changes ジョブで決める
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '.gitignore'
-      - 'scripts/test.sh'
-      - 'scripts/install-device.sh'
-      - 'scripts/schedule-install.sh'
-      - 'scripts/make-icons.swift'
-      - '.github/dependabot.yml'
 
 # PR は最新の push の結果だけ見ればよいので、前の実行を止める。
 # main は push ごとに結果を残したいので、実行ごとに別のグループにして、待っている実行も取り消させない
@@ -23,10 +14,42 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # アプリのビルドにもテストの実行にも使わないファイルだけを変えた PR は、アプリもテストも main と同じで、
+  # 回しても結果が変わらないのでテストを回さない。ignore にはそういうファイルだけを足す
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.check.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: テストを回す変更があるか調べる
+        id: check
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ignore='^(docs/.*|\.gitignore|scripts/test\.sh|scripts/install-device\.sh|scripts/schedule-install\.sh|scripts/make-icons\.swift|\.github/dependabot\.yml)$'
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          echo "$changed"
+          if echo "$changed" | grep -qvE "$ignore"; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # 1 台のシミュレーターで全部を回すと時間がかかるので、テストを 4 つのジョブに分けて、別々の runner で同時に回す。
   # テストの時間がどのジョブも 5 分前後になるように分けている。テストを足して偏ったら、分け方を見直す
   test:
     name: test (${{ matrix.name }})
+    needs: changes
+    if: ${{ needs.changes.outputs.app == 'true' }}
     runs-on: xcode-27
     timeout-minutes: 40
     strategy:
@@ -135,3 +158,25 @@ jobs:
           name: xcresult-${{ strategy.job-index }}
           path: results/
           retention-days: 3
+
+  # main の必須のチェックはこのジョブだけにする。テストのジョブを必須にすると、テストを回さなかった PR で
+  # チェックが待ちのまま残る。テストを回さなかった PR は、ここが成功で終わる
+  result:
+    name: CI の結果
+    needs: [changes, test]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: テストがすべて通ったか、回さなくてよかったかを確かめる
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          APP: ${{ needs.changes.outputs.app }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "changes=$CHANGES app=$APP test=$TEST"
+          [ "$CHANGES" = success ] || exit 1
+          if [ "$APP" = true ]; then
+            [ "$TEST" = success ]
+          else
+            [ "$TEST" = skipped ]
+          fi
